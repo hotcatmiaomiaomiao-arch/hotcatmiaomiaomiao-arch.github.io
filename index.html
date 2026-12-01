@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e8dbc4">
+  <title>Blue Window House</title>
+  <meta name="description" content="An illustrated designer’s portfolio. Begin at street level and climb to the project windows.">
+  <link rel="preload" as="image" href="assets/entrance.webp">
+  <link rel="stylesheet" href="house.css">
+  <script>if ('scrollRestoration' in history) history.scrollRestoration = 'manual';</script>
+  <script src="house.js" defer></script>
+</head>
+<body>
+  <main id="scene" aria-label="Blue Window House portfolio" aria-describedby="directions">
+    <canvas id="facade" aria-hidden="true"></canvas>
+    <h1 class="sr-only">Blue Window House</h1>
+    <p id="directions" class="sr-only">Scroll to look around. Select the arrow at the stairs to watch a climb. Select a blue picture window to open its project.</p>
+    <div id="intro"><span>Author name</span><span>Short bio</span></div>
+    <button id="climb" class="stair-arrow" type="button" aria-label="Climb one floor" hidden><span aria-hidden="true">↑</span></button>
+    <a class="project-window" href="#project-1" aria-label="Open project 01" hidden></a>
+    <a class="project-window" href="#project-2" aria-label="Open project 02" hidden></a>
+    <a class="project-window" href="#project-3" aria-label="Open project 03" hidden></a>
+    <nav class="floor-access" aria-label="Jump to a floor">
+      <button type="button" data-floor="0">Street level</button>
+      <button type="button" data-floor="1">First project window</button>
+      <button type="button" data-floor="2">Second project window</button>
+      <button type="button" data-floor="3">Third project window</button>
+    </nav>
+    <p id="position" class="sr-only" role="status">Street level</p>
+  </main>
+  <div id="scroll-track" aria-hidden="true"></div>
+  <dialog id="project" aria-labelledby="project-title">
+    <article class="project-sheet">
+      <header><button id="return" type="button">Back to the building</button></header>
+      <div class="project-heading"><h2 id="project-title"></h2></div>
+      <div id="project-content"></div>
+    </article>
+  </dialog>
+  <noscript><p class="fallback">Enable JavaScript to explore the upper floors.</p></noscript>
+</body>
+</html>
