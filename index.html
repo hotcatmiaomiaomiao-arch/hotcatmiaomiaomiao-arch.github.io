@@ -1,42 +1,38 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#e8dbc4">
-  <title>Blue Window House</title>
-  <meta name="description" content="An illustrated designer’s portfolio. Begin at street level and climb to the project windows.">
-  <link rel="preload" as="image" href="assets/entrance.webp">
-  <link rel="stylesheet" href="house.css">
-  <script>if ('scrollRestoration' in history) history.scrollRestoration = 'manual';</script>
-  <script src="house.js" defer></script>
+  <meta name="theme-color" content="#7298c6">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='3' fill='%23ece7da'/%3E%3Cpath fill='%23285ab0' d='M4 4h10v10H4zm14 0h10v10H18zM4 18h10v10H4zm14 0h10v10H18z'/%3E%3C/svg%3E">
+  <title>Play with Perspective · Hotcat</title>
+  <meta name="description" content="白瓷砖、蓝玻璃和一只戴格纹围脖的猫。沿着楼梯，走进 Hotcat 的作品。">
+  <link rel="stylesheet" href="house.css?v=3d-roof-1">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+  <script type="module" src="house.js?v=3d-roof-1"></script>
 </head>
 <body>
-  <main id="scene" aria-label="Blue Window House portfolio" aria-describedby="directions">
-    <canvas id="facade" aria-hidden="true"></canvas>
-    <h1 class="sr-only">Blue Window House</h1>
-    <p id="directions" class="sr-only">Scroll to look around. Select the arrow at the stairs to watch a climb. Select a blue picture window to open its project.</p>
-    <div id="intro"><span>Author name</span><span>Short bio</span></div>
-    <button id="climb" class="stair-arrow" type="button" aria-label="Climb one floor" hidden><span aria-hidden="true">↑</span></button>
-    <a class="project-window" href="#project-1" aria-label="Open project 01" hidden></a>
-    <a class="project-window" href="#project-2" aria-label="Open project 02" hidden></a>
-    <a class="project-window" href="#project-3" aria-label="Open project 03" hidden></a>
-    <nav class="floor-access" aria-label="Jump to a floor">
-      <button type="button" data-floor="0">Street level</button>
-      <button type="button" data-floor="1">First project window</button>
-      <button type="button" data-floor="2">Second project window</button>
-      <button type="button" data-floor="3">Third project window</button>
+  <main id="scene" aria-label="Hotcat 的蓝窗小楼" aria-describedby="directions">
+    <img id="poster" src="assets/model/building-poster.jpg" alt="白瓷砖和钴蓝玻璃的小楼，右侧是通向楼顶的楼梯">
+    <canvas id="facade" aria-label="可交互的建筑场景"></canvas>
+    <p id="directions" class="sr-only">点击向上按钮，跟着猫上移一层，直到屋顶。滚动或拖动可浏览建筑。点击蓝色窗户打开作品。鼠标经过植物时，叶片会轻轻摇动。</p>
+    <div id="loading" role="status"><span>正在打开这栋楼</span><progress max="100" value="0" aria-label="场景加载进度"></progress></div>
+    <div id="load-error" hidden><p>暂时没能打开互动场景。</p><button id="retry" type="button">重新加载</button></div>
+    <div id="intro"><p>HOTCAT</p><h1>Play with<br>Perspective</h1><span>顺着楼梯，慢慢看。</span></div>
+    <div id="floor-caption" aria-live="polite">街道</div>
+    <button id="climb" type="button" class="stair-arrow" aria-label="上移一层" disabled><span aria-hidden="true">↑</span></button>
+    <span id="climb-hint" aria-hidden="true">跟猫上楼</span>
+    <button id="restart" type="button" hidden>回到街道</button>
+    <div id="scene-tools"><button id="overview" type="button" aria-pressed="false">全景</button><button id="motion" type="button" aria-pressed="false">暂停动效</button></div>
+    <nav class="floor-access" aria-label="浏览楼层">
+      <button type="button" data-floor="0">街道</button><button type="button" data-floor="1">1F</button><button type="button" data-floor="2">2F</button><button type="button" data-floor="3">3F</button><button type="button" data-floor="4">4F</button><button type="button" data-floor="5">屋顶</button>
     </nav>
-    <p id="position" class="sr-only" role="status">Street level</p>
+    <a class="project-window" href="#project-1" aria-label="打开项目 01" hidden><span>Project 01</span></a>
+    <a class="project-window" href="#project-2" aria-label="打开项目 02" hidden><span>Project 02</span></a>
+    <a class="project-window" href="#project-3" aria-label="打开项目 03" hidden><span>Project 03</span></a>
+    <p id="position" class="sr-only" role="status">街道</p>
   </main>
-  <div id="scroll-track" aria-hidden="true"></div>
-  <dialog id="project" aria-labelledby="project-title">
-    <article class="project-sheet">
-      <header><button id="return" type="button">Back to the building</button></header>
-      <div class="project-heading"><h2 id="project-title"></h2></div>
-      <div id="project-content"></div>
-    </article>
-  </dialog>
-  <noscript><p class="fallback">Enable JavaScript to explore the upper floors.</p></noscript>
+  <dialog id="project" aria-labelledby="project-title"><article class="project-sheet"><header><button id="return" type="button">回到楼里</button></header><h2 id="project-title"></h2><div id="project-content"></div></article></dialog>
+  <noscript><p class="fallback">启用 JavaScript 后，可以跟着猫走到屋顶。</p></noscript>
 </body>
 </html>
