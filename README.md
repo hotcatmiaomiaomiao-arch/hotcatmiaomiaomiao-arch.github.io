@@ -7,15 +7,23 @@ original V8 Blender building. No remote rendering service is required.
 ## Visuals
 
 The camera stays in frontal orthographic view. The GLB contains the original
-building and switchback staircase geometry, consolidated into 18 render groups.
+building and switchback staircase geometry, consolidated into 17 render groups.
 Camera-projected appearance atlases preserve Blender's procedural tile ageing,
 glass treatment and contours. This export is intended for the fixed front camera,
 not arbitrary orbiting around the building.
 
-Two original Blender light states blend slowly to animate dappled lighting.
+Two Blender light states with a larger canopy offset blend on an approximately
+nine-second cycle, so dappled lighting changes visibly while tile texture stays fixed.
 Plants, curtains, the hanging shirt and AC fan blades remain separate moving
 groups. Plant hover uses raycasting and a damped spring. Clothing has pinned-top
 vertex deformation and a lightweight projected moving shadow.
+Door leaves belong to the static building mesh, never the vegetation animation.
+
+Desktop framing fits the facade width to the screen, showing the current storey
+and its staircase together. Gentle mouse-follow camera translation preserves the
+frontal projection and keeps clickable window regions aligned. After climbing,
+the camera settles slightly toward the left window; clicking it pushes in before
+opening the corresponding full-screen project interface. Overview remains available.
 
 ## Cat and navigation
 

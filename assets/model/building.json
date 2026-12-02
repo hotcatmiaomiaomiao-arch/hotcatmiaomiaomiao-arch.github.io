@@ -178,7 +178,31 @@
         "Intercom_Speaker",
         "Intercom_Button",
         "Unit_Number_Plate",
+        "Door_Leaf_Stile",
+        "Door_Leaf_Stile.001",
+        "Door_Leaf_Rail",
+        "Door_Leaf_Rail.001",
+        "Door_Leaf_Rail.002",
+        "Door_Leaf_Rail.003",
+        "Door_Leaf_LowerPanel",
+        "Door_Leaf_SecurityBar",
+        "Door_Leaf_SecurityBar.001",
+        "Door_Leaf_SecurityBar.002",
+        "Door_Leaf_SecurityBar.003",
+        "Door_Leaf_SecurityBar.004",
         "Door_Handle",
+        "Door_Leaf_Stile.002",
+        "Door_Leaf_Stile.003",
+        "Door_Leaf_Rail.004",
+        "Door_Leaf_Rail.005",
+        "Door_Leaf_Rail.006",
+        "Door_Leaf_Rail.007",
+        "Door_Leaf_LowerPanel.001",
+        "Door_Leaf_SecurityBar.005",
+        "Door_Leaf_SecurityBar.006",
+        "Door_Leaf_SecurityBar.007",
+        "Door_Leaf_SecurityBar.008",
+        "Door_Leaf_SecurityBar.009",
         "Door_Handle.001",
         "Roof_Parapet_Front",
         "Roof_Parapet_Back",
@@ -659,54 +683,6 @@
         "STAIR_Service_Latch_F04",
         "STAIR_Street_Apron",
         "STAIR_Roof_Headwall"
-      ]
-    },
-    {
-      "name": "WEB_Plant_Door",
-      "kind": "Plant",
-      "pivot": [
-        0.008065551519393921,
-        0.0,
-        0.5038638710975647
-      ],
-      "height": 2.6922502517700195,
-      "bounds": {
-        "min": [
-          -0.8887499570846558,
-          0.0,
-          0.04320939630270004
-        ],
-        "max": [
-          0.9048810601234436,
-          2.6922502517700195,
-          0.9645183682441711
-        ]
-      },
-      "source_objects": [
-        "Door_Leaf_Stile",
-        "Door_Leaf_Stile.001",
-        "Door_Leaf_Rail",
-        "Door_Leaf_Rail.001",
-        "Door_Leaf_Rail.002",
-        "Door_Leaf_Rail.003",
-        "Door_Leaf_LowerPanel",
-        "Door_Leaf_SecurityBar",
-        "Door_Leaf_SecurityBar.001",
-        "Door_Leaf_SecurityBar.002",
-        "Door_Leaf_SecurityBar.003",
-        "Door_Leaf_SecurityBar.004",
-        "Door_Leaf_Stile.002",
-        "Door_Leaf_Stile.003",
-        "Door_Leaf_Rail.004",
-        "Door_Leaf_Rail.005",
-        "Door_Leaf_Rail.006",
-        "Door_Leaf_Rail.007",
-        "Door_Leaf_LowerPanel.001",
-        "Door_Leaf_SecurityBar.005",
-        "Door_Leaf_SecurityBar.006",
-        "Door_Leaf_SecurityBar.007",
-        "Door_Leaf_SecurityBar.008",
-        "Door_Leaf_SecurityBar.009"
       ]
     },
     {
@@ -1271,8 +1247,8 @@
       ]
     }
   ],
-  "mesh_count": 18,
+  "mesh_count": 17,
   "vertices": 54502,
-  "model_bytes": 998236,
+  "model_bytes": 996136,
   "source_transforms_preserved": true
 }
