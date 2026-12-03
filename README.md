@@ -53,6 +53,12 @@ empty in the previous website and remains ready for the user's project content.
 
 ## Accessibility and runtime
 
+Background music is the user-supplied Dreamcore Apartment MP3, hosted locally in
+`assets/audio/dreamcore-apartment.mp3` and looped at 35% volume. Sound on / Sound
+off remembers a manual mute. Browsers that block autoplay start after a page
+interaction. All four project routes pause music without resetting its position;
+returning resumes unless the visitor manually turned sound off.
+
 The up button is keyboard accessible; ArrowUp also starts a climb. Floor controls
 only change the view. Home or the roof return button resets the journey.
 Reduced-motion users jump to the next landing and see still ambient elements.

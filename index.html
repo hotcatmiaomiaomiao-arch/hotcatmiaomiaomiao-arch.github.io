@@ -8,9 +8,9 @@
   <title>Play with Perspective · Hotcat</title>
   <meta name="description" content="White tiles, blue windows and a cat in a plaid snood. Follow the stairs into Hotcat's projects.">
   <link rel="preload" href="assets/fonts/uglyhandwriting.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="house.css?v=blue-haze-5">
+  <link rel="stylesheet" href="house.css?v=bgm-6">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-  <script type="module" src="house.js?v=blue-haze-5"></script>
+  <script type="module" src="house.js?v=bgm-6"></script>
 </head>
 <body>
   <main id="scene" aria-label="Hotcat's blue-window house" aria-describedby="directions">
@@ -24,7 +24,7 @@
     <button id="climb" type="button" class="stair-arrow" aria-label="Go up one floor" disabled><span aria-hidden="true">↑</span></button>
     <span id="climb-hint" aria-hidden="true">Follow the cat</span>
     <button id="restart" type="button" hidden>Back to street</button>
-    <div id="scene-tools"><button id="overview" type="button" aria-pressed="false">Overview</button><button id="motion" type="button" aria-pressed="false">Pause motion</button></div>
+    <div id="scene-tools"><button id="sound" type="button" aria-label="Turn background music on" aria-pressed="false">Sound on</button><button id="overview" type="button" aria-pressed="false">Overview</button><button id="motion" type="button" aria-pressed="false">Pause motion</button></div>
     <nav class="floor-access" aria-label="Explore floors">
       <button type="button" data-floor="0">Street</button><button type="button" data-floor="1">1F</button><button type="button" data-floor="2">2F</button><button type="button" data-floor="3">3F</button><button type="button" data-floor="4">4F</button><button type="button" data-floor="5">Roof</button>
     </nav>
