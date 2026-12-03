@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { DRACOLoader } from './vendor/DRACOLoader.js';
+import './dreamcore.js?v=blue-haze-5';
 
 const $ = selector => document.querySelector(selector);
 const clamp = (v, a=0, b=1) => Math.max(a,Math.min(b,v));

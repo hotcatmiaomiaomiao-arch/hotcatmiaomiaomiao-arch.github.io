@@ -6,6 +6,12 @@ original V8 Blender building. No remote rendering service is required.
 
 ## Visuals
 
+The live interface uses a blue dreamcore post-processing filter (`dreamcore.js`):
+cool colour grading, highlight-only bloom at two radii and subtle diffusion.
+It applies to both the building scene and the project dialog without replacing
+the model or its real-time shadows. The interface is in English and the intro
+uses the bundled UglyHandwriting font.
+
 The camera stays in frontal orthographic view. The GLB contains the original
 building and switchback staircase geometry, consolidated into 17 render groups.
 Camera-projected appearance atlases preserve Blender's procedural tile ageing,
