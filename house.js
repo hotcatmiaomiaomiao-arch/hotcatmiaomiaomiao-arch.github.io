@@ -7,7 +7,7 @@ const clamp = (v, a=0, b=1) => Math.max(a,Math.min(b,v));
 const mix = (a,b,t) => a+(b-a)*t;
 const smooth = t => { t=clamp(t); return t*t*(3-2*t); };
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const floorNames=['街道','1F','2F','3F','4F','屋顶'];
+const floorNames=['Street','1F','2F','3F','4F','Roof'];
 const canvas=$('#facade'), root=$('#scene'), arrow=$('#climb'), hint=$('#climb-hint'), dialog=$('#project');
 const links=[...document.querySelectorAll('.project-window')];
 const base='assets/model/';
@@ -159,18 +159,18 @@ function startClimb() {
  if(!loaded||climb||actorFloor>=5||dialog.open||enteringProject)return;
  overview=false;$('#overview').setAttribute('aria-pressed','false');
  const route=routes.routes[actorFloor];climb={route,time:0,startView:viewLevel};wantedLevel=actorFloor;
- $('#position').textContent='正在前往'+floorNames[actorFloor+1];
+ $('#position').textContent='Heading to '+floorNames[actorFloor+1];
  if(reduceMotion.matches){applyPose(route.keys.at(-1));actorFloor++;viewLevel=wantedLevel=actorFloor;climb=null;}
  updateControls();requestPaint();
 }
 function updateControls() {
  arrow.disabled=!loaded||!!climb||actorFloor>=5;arrow.hidden=actorFloor>=5;
- arrow.dataset.climbing=String(!!climb);arrow.setAttribute('aria-label',actorFloor<4?'上移一层，前往 '+floorNames[actorFloor+1]:'上到屋顶');
- hint.textContent=climb?'正在上楼':actorFloor>=5?'到顶了':'跟猫上楼';hint.hidden=actorFloor>=5;
+ arrow.dataset.climbing=String(!!climb);arrow.setAttribute('aria-label',actorFloor<4?'Go up one floor to '+floorNames[actorFloor+1]:'Go up to the roof');
+ hint.textContent=climb?'Climbing':actorFloor>=5?'At the top':'Follow the cat';hint.hidden=actorFloor>=5;
  $('#restart').hidden=actorFloor<5;
- $('#floor-caption').textContent=climb?floorNames[actorFloor]+' · 上楼中':floorNames[actorFloor];
+ $('#floor-caption').textContent=climb?floorNames[actorFloor]+' · Climbing':floorNames[actorFloor];
  root.dataset.floor=String(actorFloor);
- if(!climb)$('#position').textContent=actorFloor===5?'猫已经到达屋顶':floorNames[actorFloor];
+ if(!climb)$('#position').textContent=actorFloor===5?'The cat has reached the roof':floorNames[actorFloor];
 }
 function reset() {
  if(!loaded)return;actorFloor=0;climb=null;wantedLevel=0;overview=false;
@@ -216,7 +216,7 @@ function layoutTargets() {
  });
  $('#intro').style.opacity=overview?'0':String(1-smooth(viewLevel/.7));
  document.querySelectorAll('[data-floor]').forEach(b=>b.setAttribute('aria-current',String(Math.round(viewLevel)===Number(b.dataset.floor))));
- if(!climb)$('#floor-caption').textContent=overview?'全景':floorNames[Math.round(viewLevel)];
+ if(!climb)$('#floor-caption').textContent=overview?'Overview':floorNames[Math.round(viewLevel)];
 }
 function animateEnvironment(dt) {
  const active=!paused&&!reduceMotion.matches;if(active)elapsed+=dt;
@@ -254,7 +254,7 @@ function paint(now) {
 
 arrow.addEventListener('click',startClimb);$('#restart').addEventListener('click',reset);$('#retry').addEventListener('click',()=>location.reload());
 $('#overview').addEventListener('click',()=>{overview=!overview;$('#overview').setAttribute('aria-pressed',String(overview));requestPaint();});
-$('#motion').addEventListener('click',()=>{paused=!paused;$('#motion').setAttribute('aria-pressed',String(paused));$('#motion').textContent=paused?'继续动效':'暂停动效';requestPaint();});
+$('#motion').addEventListener('click',()=>{paused=!paused;$('#motion').setAttribute('aria-pressed',String(paused));$('#motion').textContent=paused?'Resume motion':'Pause motion';requestPaint();});
 document.querySelectorAll('[data-floor]').forEach(b=>b.addEventListener('click',()=>{if(climb)return;overview=false;$('#overview').setAttribute('aria-pressed','false');wantedLevel=Number(b.dataset.floor);requestPaint();}));
 root.addEventListener('wheel',e=>{if(!loaded||dialog.open||climb||enteringProject)return;e.preventDefault();overview=false;$('#overview').setAttribute('aria-pressed','false');wantedLevel=clamp(wantedLevel-e.deltaY*.0018,0,5);requestPaint();},{passive:false});
 root.addEventListener('pointerdown',e=>{if(e.target.closest('button,a')||dialog.open)return;isDragging=true;dragY=e.clientY;dragLevel=wantedLevel;dragged=0;});
