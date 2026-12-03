@@ -11,39 +11,77 @@ const floorNames=['街道','1F','2F','3F','4F','屋顶'];
 const canvas=$('#facade'), root=$('#scene'), arrow=$('#climb'), hint=$('#climb-hint'), dialog=$('#project');
 const links=[...document.querySelectorAll('.project-window')];
 const base='assets/model/';
-const assetVersion='floor-view-2';
+const assetVersion='live-shadows-3';
 const assetURL=path=>base+path+'?v='+assetVersion;
 let renderer, world, camera, model, metadata, routes, cat, catTexture, catBase;
 let loaded=false, actorFloor=0, viewLevel=0, wantedLevel=0, climb=null, overview=false, paused=false;
 let elapsed=0, last=0, raf=0, width=1,height=1,worldHeight=7.8, cameraCenter=3.2, cameraX=1.28;
 let isDragging=false, dragY=0, dragLevel=0, dragged=0, hovered=null;
 let windowFocus=0, enteringProject=null;
+let canopy,sun,shadowFrames=0;
+const canopyWind={value:0};
 const sway={x:0,y:0,targetX:0,targetY:0};
 const moving=[], plants=[], uniforms=[], leafSprings=new Map();
 const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2(3,3);
 
 function setProgress(value) { $('#loading progress').value=value; }
 function loadJSON(url) { return fetch(url).then(r=>{if(!r.ok)throw new Error('Asset '+r.status+': '+url);return r.json();}); }
-function projectedMaterial(map,alternate=null,kind='Static',info={}) {
+function projectedMaterial(map,kind='Static',info={}) {
  const m=new THREE.MeshBasicMaterial({map,side:THREE.DoubleSide});
- const u={time:{value:0},light:{value:0},alt:{value:alternate||map},amplitude:{value:kind==='Curtain'?.024:kind==='Cloth'?.035:0},height:{value:Math.max(info.height||1,.01)},phase:{value:uniforms.length*1.71}};
+ const u={time:{value:0},amplitude:{value:kind==='Curtain'?.024:kind==='Cloth'?.035:0},height:{value:Math.max(info.height||1,.01)},phase:{value:uniforms.length*1.71}};
  uniforms.push(u);
- m.onBeforeCompile=shader=>{
-  shader.uniforms.uTime=u.time;shader.uniforms.uLight=u.light;shader.uniforms.uAlt=u.alt;shader.uniforms.uAmp=u.amplitude;shader.uniforms.uHeight=u.height;shader.uniforms.uPhase=u.phase;
+ const deform=shader=>{
+  shader.uniforms.uTime=u.time;shader.uniforms.uAmp=u.amplitude;shader.uniforms.uHeight=u.height;shader.uniforms.uPhase=u.phase;
   shader.vertexShader='uniform float uTime,uAmp,uHeight,uPhase;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    float freeHem=clamp(-position.y/uHeight,0.0,1.0);
    transformed.x+=sin(uTime*1.5+position.y*3.1+uPhase)*uAmp*freeHem*freeHem;
    transformed.z+=cos(uTime*1.1+position.x*5.0+uPhase)*uAmp*.5*freeHem;
   `);
-  shader.fragmentShader='uniform sampler2D uAlt;\nuniform float uLight,uTime;\n'+shader.fragmentShader;
-  if(alternate)shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-   diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(uAlt,vMapUv).rgb,uLight);
-  `);
-  else shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=.97+.03*sin(uTime*.42);');
  };
- m.customProgramCacheKey=()=>`front-atlas-${kind}-${!!alternate}`;
+ m.onBeforeCompile=deform;m.userData.deform=deform;
+ m.customProgramCacheKey=()=>`front-base-${kind}`;
  return m;
+}
+
+function setupLiveShadows(data,canopyModel) {
+ // The original Blender canopy is invisible to the colour/depth passes but
+ // remains real geometry in the directional light's shadow pass.
+ canopy=canopyModel;
+ canopy.traverse(o=>{
+  if(!o.isMesh)return;
+  o.material=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,side:THREE.DoubleSide});
+  o.castShadow=true;o.frustumCulled=false;
+  o.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
+  o.customDepthMaterial.onBeforeCompile=shader=>{
+   shader.uniforms.uWindTime=canopyWind;
+   shader.vertexShader='uniform float uWindTime;\n'+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    float phase=position.y*.71+position.z*1.13;
+    transformed.y+=sin(uWindTime*.83+phase)*.14+sin(uWindTime*.37+position.y*.23)*.10;
+    transformed.z+=sin(uWindTime*.67+phase*.6)*.22;
+   `);
+  };
+ });
+ canopy.name='Live_Canopy_Shadow_Caster';world.add(canopy);
+ sun=new THREE.DirectionalLight(0xffffff,1);
+ sun.target.position.set(1.28,10,0);sun.position.copy(sun.target.position).addScaledVector(new THREE.Vector3(...data.sunDirection),45);
+ sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+ Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:.1,far:100});
+ sun.shadow.bias=-.00015;sun.shadow.normalBias=.015;
+ world.add(sun,sun.target);
+ const receivers=[];model.traverse(o=>{if(o.isMesh)receivers.push(o);});
+ for(const o of receivers){
+  const material=new THREE.ShadowMaterial({color:'#283b54',opacity:.42,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+  material.onBeforeCompile=o.material.userData.deform;
+  material.customProgramCacheKey=()=>`live-shadow-${o.userData.meta.kind}`;
+  const receiver=new THREE.Mesh(o.geometry,material);receiver.name='Shadow_'+o.name;receiver.receiveShadow=true;receiver.renderOrder=1;o.add(receiver);
+ }
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
+}
+
+function updateCanopy() {
+ canopyWind.value=elapsed;renderer.shadowMap.needsUpdate=true;shadowFrames++;
 }
 
 async function init() {
@@ -58,20 +96,21 @@ async function init() {
   const tex=path=>textureLoader.loadAsync(assetURL(path)).then(t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),4);return t;});
   const draco=new DRACOLoader(manager).setDecoderPath('./vendor/draco/').setWorkerLimit(2);
   const loader=new GLTFLoader(manager).setDRACOLoader(draco);
-  const [gltf,meta,routeData,a,b,dynamic,catAtlas]=await Promise.all([
-   loader.loadAsync(assetURL('building.glb')),loadJSON(assetURL('building.json')),loadJSON(assetURL('cat-routes.json')),tex('facade-a.jpg'),tex('facade-b.jpg'),tex('moving-parts.png'),tex('cat-directions.png')
+  const [gltf,meta,routeData,a,dynamic,catAtlas,canopyData,canopyGLTF]=await Promise.all([
+   loader.loadAsync(assetURL('building.glb')),loadJSON(assetURL('building.json')),loadJSON(assetURL('cat-routes.json')),tex('facade-base.jpg'),tex('moving-base.png'),tex('cat-directions.png'),loadJSON(assetURL('canopy.json')),loader.loadAsync(assetURL('canopy.glb'))
   ]);
   draco.dispose();metadata=meta;routes=routeData;model=gltf.scene;
-  a.flipY=false;b.flipY=false;dynamic.flipY=false;
+  a.flipY=false;dynamic.flipY=false;
   const byName=new Map(meta.groups.map(g=>[g.name,g]));
   model.traverse(o=>{
    if(!o.isMesh)return;
    const info=byName.get(o.name)||{kind:'Static'};
-   o.userData.meta=info;o.material=projectedMaterial(info.kind==='Static'?a:dynamic,info.kind==='Static'?b:null,info.kind,info);
+   o.userData.meta=info;o.material=projectedMaterial(info.kind==='Static'?a:dynamic,info.kind,info);
    if(info.kind!=='Static')moving.push(o);
    if(info.kind==='Plant'){plants.push(o);leafSprings.set(o,{x:0,v:0});}
   });
   world.add(model);model.updateMatrixWorld(true);
+  setupLiveShadows(canopyData,canopyGLTF.scene);updateCanopy();
   const shirt=moving.find(o=>o.userData.meta.kind==='Cloth');
   if(shirt){
    const geo=shirt.geometry.clone(),p=geo.attributes.position;
@@ -88,7 +127,7 @@ async function init() {
   loaded=true;setProgress(100);$('#loading').hidden=true;document.body.dataset.ready='true';
   resize(true);updateControls();requestPaint();
   if(new URLSearchParams(location.search).has('debug'))window.__houseDebug={
-   state:()=>({actorFloor,viewLevel,wantedLevel,climbing:!!climb,catPosition:cat.position.toArray(),facing:cat.userData.facing,ready:loaded,paused,elapsed,hovered: hovered?.name||null,hoverStrength:hovered?leafSprings.get(hovered)?.x:0,meshCount:metadata.mesh_count,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,windUniform:uniforms.find(u=>u.amplitude.value>0)?.time.value,lightBlend:uniforms[0]?.light.value,plantOffsets:plants.map(p=>p.rotation.z),fanAngles:moving.filter(o=>o.userData.meta.kind==='Fan').map(o=>o.rotation.z),cameraX,cameraCenter,worldWidth:worldHeight*width/height,windowFocus,sway:{...sway},enteringProject:!!enteringProject,doorIsStatic:metadata.groups.filter(g=>g.source_objects.some(n=>n.replace(/^INK_/,'').startsWith('Door_Leaf'))).every(g=>g.kind==='Static'),movingNames:moving.map(o=>o.name)}),
+   state:()=>({actorFloor,viewLevel,wantedLevel,climbing:!!climb,catPosition:cat.position.toArray(),facing:cat.userData.facing,ready:loaded,paused,elapsed,hovered: hovered?.name||null,hoverStrength:hovered?leafSprings.get(hovered)?.x:0,meshCount:metadata.mesh_count,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,windUniform:uniforms.find(u=>u.amplitude.value>0)?.time.value,shadowMode:"realtime-depth-map",shadowFrames,shadowMapReady:!!sun.shadow.map,shadowTime:canopyWind.value,viewBounds:[camera.position.x-worldHeight*width/height/2,camera.position.x+worldHeight*width/height/2],plantOffsets:plants.map(p=>p.rotation.z),fanAngles:moving.filter(o=>o.userData.meta.kind==='Fan').map(o=>o.rotation.z),cameraX,cameraCenter,worldWidth:worldHeight*width/height,windowFocus,sway:{...sway},enteringProject:!!enteringProject,doorIsStatic:metadata.groups.filter(g=>g.source_objects.some(n=>n.replace(/^INK_/,'').startsWith('Door_Leaf'))).every(g=>g.kind==='Static'),movingNames:moving.map(o=>o.name)}),
    plantPositions:()=>plants.map(o=>{const p=o.getWorldPosition(new THREE.Vector3());p.y+=(o.userData.meta.height||.5)*.65;return screenPoint(p);}),
   };
  } catch(error) {
@@ -148,7 +187,7 @@ function focusHeight(level) {
  return mix(center(lo),center(hi),level-lo);
 }
 function screenPoint(v) { const p=v.clone().project(camera);return {x:(p.x+1)*width/2,y:(1-p.y)*height/2}; }
-function desiredSpan() {const aspect=width/height;return overview?Math.max(22,10.8/aspect):(width<600?6.8:9.35)/aspect;}
+function desiredSpan() {const aspect=width/height;return overview?Math.max(22,10.8/aspect):(width<600?6.8:8)/aspect;}
 function updateCamera(dt) {
  const aspect=width/height,d=reduceMotion.matches?1:1-Math.exp(-5*dt);
  const focus=!overview&&!climb&&wantedLevel>=.8&&wantedLevel<4.5?1:0;
@@ -161,7 +200,9 @@ function updateCamera(dt) {
  sway.x=mix(sway.x,active?sway.targetX:0,d);sway.y=mix(sway.y,active?sway.targetY:0,d);
  const sx=sway.x*worldHeight*aspect*.007,sy=sway.y*worldHeight*.006;
  camera.left=-worldHeight*aspect/2;camera.right=worldHeight*aspect/2;camera.top=worldHeight/2;camera.bottom=-worldHeight/2;
- camera.position.set(cameraX+sx,cameraCenter+sy,35);camera.lookAt(cameraX+sx,cameraCenter+sy,0);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+ const halfWidth=worldHeight*aspect/2;
+ const viewX=overview?cameraX+sx:clamp(cameraX+sx,-3.12+halfWidth,5.68-halfWidth);
+ camera.position.set(viewX,cameraCenter+sy,35);camera.lookAt(viewX,cameraCenter+sy,0);camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
 function layoutTargets() {
  const point=screenPoint(new THREE.Vector3(4.8,(routes.levels[actorFloor]||0)+1.6,0));
@@ -179,7 +220,8 @@ function layoutTargets() {
 }
 function animateEnvironment(dt) {
  const active=!paused&&!reduceMotion.matches;if(active)elapsed+=dt;
- for(const u of uniforms){u.time.value=elapsed;u.light.value=(1-Math.cos(elapsed*.72))*.5;}
+ for(const u of uniforms)u.time.value=elapsed;
+ if(active)updateCanopy();
  for(const o of moving){
   const kind=o.userData.meta.kind;
   if(kind==='Fan')o.rotation.z=elapsed*8.5;
@@ -230,7 +272,7 @@ document.addEventListener('visibilitychange',()=>{last=performance.now();if(!doc
 window.addEventListener('resize',()=>resize());
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();loaded=false;$('#load-error').hidden=false;arrow.disabled=true;});
 function routeProject() {
- const n=Number(location.hash.match(/^#project-([1-3])$/)?.[1]||0);
+ const n=Number(location.hash.match(/^#project-([1-4])$/)?.[1]||0);
  if(n){$('#project-title').textContent='Project '+String(n).padStart(2,'0');if(!dialog.open){dialog.showModal();if(!reduceMotion.matches)dialog.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'translateY(0)'}],{duration:350,easing:'ease-out'});}}
  else if(dialog.open){dialog.close();requestPaint();}
 }

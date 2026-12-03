@@ -12,15 +12,22 @@ Camera-projected appearance atlases preserve Blender's procedural tile ageing,
 glass treatment and contours. This export is intended for the fixed front camera,
 not arbitrary orbiting around the building.
 
-Two Blender light states with a larger canopy offset blend on an approximately
-nine-second cycle, so dappled lighting changes visibly while tile texture stays fixed.
+The facade and moving-part base atlases are rendered without the canopy shadow.
+The original Blender canopy is exported separately as a 78 KB Draco GLB. Its
+vertices sway continuously in a GPU depth shader; a directional light regenerates
+a 2048 px shadow map each active frame. Shadow receivers on the actual building
+meshes apply those moving shadows while tile and ageing textures stay fixed.
+There is no crossfade between lighting images. The canopy itself is invisible
+in the main colour pass. Pausing ambient motion freezes the shadow map as well.
 Plants, curtains, the hanging shirt and AC fan blades remain separate moving
 groups. Plant hover uses raycasting and a damped spring. Clothing has pinned-top
 vertex deformation and a lightweight projected moving shadow.
 Door leaves belong to the static building mesh, never the vegetation animation.
 
-Desktop framing fits the facade width to the screen, showing the current storey
-and its staircase together. Gentle mouse-follow camera translation preserves the
+Desktop framing shows an 8 m section of the current storey and its staircase,
+enlarged beyond the viewport edges. Camera translation is bounded inside the
+facade so mouse movement and left-window focus cannot reveal side background.
+Gentle mouse-follow camera translation preserves the
 frontal projection and keeps clickable window regions aligned. After climbing,
 the camera settles slightly toward the left window; clicking it pushes in before
 opening the corresponding full-screen project interface. Overview remains available.
@@ -35,7 +42,7 @@ and return slabs naturally occlude the cat.
 
 `assets/model/cat-routes.json` is exported from the same route used in the new
 Blender file. `building.json` records the geometry groups and original floor
-heights. The existing three project hashes remain supported; their content was
+heights. All four upper-storey windows open project hashes 1–4; their content was
 empty in the previous website and remains ready for the user's project content.
 
 ## Accessibility and runtime
