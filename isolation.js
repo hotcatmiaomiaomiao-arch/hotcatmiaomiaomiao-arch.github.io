@@ -1,5 +1,5 @@
-// GitHub Pages cannot send COOP/COEP itself. Wait for a controlling worker,
-// then navigate through it before allowing the threaded game to start.
+// GitHub Pages cannot send COOP/COEP itself. Wait for an active worker,
+// then navigate through its scope before starting the threaded game.
 (() => {
  const reloadKey='__house_ready';
  function timeout(promise,ms){
@@ -30,18 +30,10 @@
      else poll=setTimeout(check,50);
     };check();
    }),15000).finally(()=>clearTimeout(poll));
-   // Claim is also needed for a hard-reloaded page with an already active worker.
-   await timeout(new Promise((resolve,reject)=>{
-    const channel=new MessageChannel();
-    channel.port1.onmessage=event=>{
-     channel.port1.close();
-     event.data?.ready?resolve():reject(new Error('Page worker could not claim this page'));
-    };
-    worker.postMessage({type:'HOUSE_CLAIM'},[channel.port2]);
-   }),10000);
-   if(!navigator.serviceWorker.controller)await timeout(new Promise(resolve=>{
-    navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true});
-   }),10000);
+   // A hard refresh can leave this document bypassing workers for its lifetime.
+   // Claim is best-effort: don't wait for controllerchange on that document.
+   // The new navigation below can use the active worker and receive the headers.
+   worker.postMessage({type:'HOUSE_CLAIM'});
    if(window.crossOriginIsolated){
     if(url.searchParams.has(reloadKey)){
      url.searchParams.delete(reloadKey);history.replaceState(history.state,'',url);
