@@ -915,35 +915,28 @@ class Sha1 {
 // fetch them in order as one body. Such a file needs this worker: without it (?sw=0) the fetch backend asks for the whole URL
 // (load: the whole-file load these fetches are for, whose stop aborts them; null for a code check outside a load, uncachedCode)
 async function fetchWhole(key, entry, url, load = loads.get(key)) {
-  const stoppable = (init) => (load && load.abort ? { ...init, signal: load.abort.signal } : init);
-  if (!entry.parts && entry.body) return fetchPieces(key, entry, url);
-  // (the game's module through the HTTP cache, so the browser keeps its copy from this one download: viaHttpCache)
-  const mode = viaHttpCache(url, entry) ? 'force-cache' : 'no-store';
-  if (!entry.parts) return fetch(key, stoppable(lowPriority.has(key) ? { cache: mode, priority: 'low' } : { cache: mode }));
-  const scope = self.registration.scope;
-  const bodies = [];
-  for (const part of entry.parts) {
-    const response = await fetch(new URL(part.url, scope).href + '?v=' + part.sha1, stoppable({ cache: 'no-store' }));
-    if (!response.ok) return response;
-    bodies.push(part.encoding === 'gzip' ? response.body.pipeThrough(new DecompressionStream('gzip')) : response.body);
-  }
-  const stream = new ReadableStream({
-    async pull(controller) {
-      while (bodies.length) {
-        const reader = bodies[0].getReader();
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          controller.enqueue(value);
-        }
-        bodies.shift();
-      }
-      controller.close();
-    },
-  });
-  return new Response(stream, { status: 200 });
+  const stoppable = init => load && load.abort ? {...init, signal:load.abort.signal} : init;
+  if (!entry.parts && entry.body) return fetchPieces(key,entry,url);
+  const mode=viaHttpCache(url,entry)?'force-cache':'no-store';
+  if(!entry.parts)return fetch(key,stoppable(lowPriority.has(key)?{cache:mode,priority:'low'}:{cache:mode}));
+  const scope=self.registration.scope;
+  // Read each response while downloading it. Keeping every part unread until
+  // all headers arrive can exhaust the browser's network buffers on a slow CDN.
+  const chunks=(async function*(){
+    for(const part of entry.parts){
+      const response=await fetch(new URL(part.url,scope).href+'?v='+part.sha1,stoppable({cache:'no-store'}));
+      if(!response.ok)throw new Error('Game download: '+response.status+' '+part.url);
+      const body=part.encoding==='gzip'?response.body.pipeThrough(new DecompressionStream('gzip')):response.body;
+      const reader=body.getReader();
+      try{for(;;){const {done,value}=await reader.read();if(done)break;yield value;}}
+      finally{reader.releaseLock();}
+    }
+  })();
+  return new Response(new ReadableStream({
+    async pull(controller){try{const {done,value}=await chunks.next();if(done)controller.close();else controller.enqueue(value);}catch(error){controller.error(error);}},
+    cancel(){return chunks.return();}
+  }),{status:200});
 }
-
 
 // A container staged as pieces (wasm-cache.json "head", "body", "tail") is its head, body and tail in a row; the head and tail
 // are the ones the prefetch loaded ahead of the data. Like them, the body answers no read until its size and sha1 match the list:

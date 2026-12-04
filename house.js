@@ -22,6 +22,9 @@ let isDragging=false, dragY=0, dragLevel=0, dragged=0, hovered=null;
 let windowFocus=0, enteringProject=null;
 let sinkOpen=false;
 const sinkWindow=$('#sink-window'),sinkScreen=$('#sink-screen');
+const sinkCut={value:0};
+const sinkGeometry={outer:{left:-1.541,right:1.541,bottom:8.198,top:9.760},inner:{left:-1.368889,right:1.368889,bottom:8.209,top:9.749}};
+let sinkReveal,sinkSideCurtain;
 let canopy,sun,shadowFrames=0;
 const canopyWind={value:0};
 const sway={x:0,y:0,targetX:0,targetY:0};
@@ -41,6 +44,13 @@ function projectedMaterial(map,kind='Static',info={}) {
    float freeHem=clamp(-position.y/uHeight,0.0,1.0);
    transformed.x+=sin(uTime*1.5+position.y*3.1+uPhase)*uAmp*freeHem*freeHem;
    transformed.z+=cos(uTime*1.1+position.x*5.0+uPhase)*uAmp*.5*freeHem;
+  `);
+  shader.uniforms.uSinkCut=sinkCut;
+  shader.vertexShader='varying vec2 vFacadeXY;\n'+shader.vertexShader;
+  shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','vFacadeXY=(modelMatrix*vec4(transformed,1.0)).xy;\n#include <project_vertex>');
+  shader.fragmentShader='uniform float uSinkCut; varying vec2 vFacadeXY;\n'+shader.fragmentShader;
+  shader.fragmentShader=shader.fragmentShader.replace('void main() {',`void main() {
+   if(uSinkCut>.5 && vFacadeXY.x>-1.541 && vFacadeXY.x<1.541 && vFacadeXY.y>8.198 && vFacadeXY.y<9.760) discard;
   `);
  };
  m.onBeforeCompile=deform;m.userData.deform=deform;
@@ -114,7 +124,7 @@ async function init() {
    if(info.kind==='Plant'){plants.push(o);leafSprings.set(o,{x:0,v:0});}
   });
   world.add(model);model.updateMatrixWorld(true);
-  setupLiveShadows(canopyData,canopyGLTF.scene);updateCanopy();
+  setupLiveShadows(canopyData,canopyGLTF.scene);setupSinkReveal(a);updateCanopy();
   const shirt=moving.find(o=>o.userData.meta.kind==='Cloth');
   if(shirt){
    const geo=shirt.geometry.clone(),p=geo.attributes.position;
@@ -191,6 +201,28 @@ function focusHeight(level) {
  return mix(center(lo),center(hi),level-lo);
 }
 function screenPoint(v) { const p=v.clone().project(camera);return {x:(p.x+1)*width/2,y:(1-p.y)*height/2}; }
+function sinkSpan(){return Math.max(2.5,4.15/(width/height));}
+function setupSinkReveal(facadeMap){
+ sinkReveal=new THREE.Group();sinkReveal.name='F02_Recessed_Game_Window';sinkReveal.visible=false;world.add(sinkReveal);
+ const o=sinkGeometry.outer,i=sinkGeometry.inner,front=-.08,back=-.4;
+ const trim=document.createElement('canvas');trim.width=32;trim.height=512;
+ const ctx=trim.getContext('2d'),image=facadeMap.image,p=metadata.projection;
+ const tx=(-1.566-p.left)/p.width*image.width,ty=(1-(o.top-p.bottom)/p.height)*image.height;
+ ctx.drawImage(image,tx-1.5,ty,3,(o.top-o.bottom)/p.height*image.height,0,0,32,512);
+ const trimMap=new THREE.CanvasTexture(trim);trimMap.colorSpace=THREE.SRGBColorSpace;
+ // These four real faces meet the existing mullions, transom and sill.
+ // The rear opening defines the embedded game's 16:9 plane.
+ const quad=(name,vertices,color)=>{
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices.flat(),3));g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,0,1,1,1,1,0],2));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();
+  const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:trimMap,color,side:THREE.DoubleSide}));mesh.name=name;sinkReveal.add(mesh);
+ };
+ quad('Top reveal',[[o.left,o.top,front],[o.right,o.top,front],[i.right,i.top,back],[i.left,i.top,back]],'#55524e');
+ quad('Left reveal',[[o.left,o.bottom,front],[o.left,o.top,front],[i.left,i.top,back],[i.left,i.bottom,back]],'#aaa79d');
+ quad('Right reveal',[[o.right,o.top,front],[o.right,o.bottom,front],[i.right,i.bottom,back],[i.right,i.top,back]],'#77746b');
+ quad('Bottom reveal',[[o.right,o.bottom,front],[o.left,o.bottom,front],[i.left,i.bottom,back],[i.right,i.bottom,back]],'#e7dfca');
+ const curtain=moving.find(o=>o.name==='WEB_Curtain_F02_Curtain_2');
+ if(curtain){sinkSideCurtain=new THREE.Mesh(curtain.geometry,curtain.material);sinkSideCurtain.position.copy(curtain.position);sinkSideCurtain.position.x+=2.085;sinkSideCurtain.visible=false;world.add(sinkSideCurtain);}
+}
 function desiredSpan() {const aspect=width/height;return overview?Math.max(22,10.8/aspect):(width<600?6.8:8)/aspect;}
 function updateCamera(dt) {
  const aspect=width/height,d=reduceMotion.matches?1:1-Math.exp(-5*dt);
@@ -198,9 +230,8 @@ function updateCamera(dt) {
  windowFocus=mix(windowFocus,focus,reduceMotion.matches?1:1-Math.exp(-2.4*dt));
  const entry=enteringProject?smooth(enteringProject.time/.8):0;
  const sinkEntry=sinkOpen?1:enteringProject?.hash==='#project-2'?entry:0;
- const sinkSpan=Math.max(2.35,3.45/aspect);
- worldHeight=mix(worldHeight,mix(desiredSpan()*(1-entry*.16),sinkSpan,sinkEntry),d);
- cameraCenter=mix(cameraCenter,mix(overview?9.9:focusHeight(viewLevel),9.045,sinkEntry),d);
+ worldHeight=mix(worldHeight,mix(desiredSpan()*(1-entry*.16),sinkSpan(),sinkEntry),d);
+ cameraCenter=mix(cameraCenter,mix(overview?9.9:focusHeight(viewLevel),9.08,sinkEntry),d);
  cameraX=mix(cameraX,mix(overview?1.28:width<600?(climb?2.45:1.9):1.28-windowFocus*.32-entry*.5,0,sinkEntry),d);
  const active=!paused&&!reduceMotion.matches&&!enteringProject&&!sinkOpen;
  sway.x=mix(sway.x,active?sway.targetX:0,d);sway.y=mix(sway.y,active?sway.targetY:0,d);
@@ -255,7 +286,7 @@ function paint(now) {
  }
  updateCamera(dt);animateEnvironment(dt);layoutTargets();layoutSink();renderer.render(world,camera);
  const still=paused||reduceMotion.matches;
- if(!document.hidden&&!dialog.open&&(sinkOpen?(Math.abs(cameraCenter-9.045)>.001||Math.abs(cameraX)>.001||Math.abs(worldHeight-Math.max(2.35,3.45/(width/height)))>.001):(enteringProject||climb||!still||Math.abs(viewLevel-wantedLevel)>.001||Math.abs(cameraCenter-(overview?9.9:focusHeight(viewLevel)))>.001||Math.abs(worldHeight-desiredSpan())>.001||Math.abs(sway.x-(still?0:sway.targetX))>.001||Math.abs(sway.y-(still?0:sway.targetY))>.001)))requestPaint();
+ if(!document.hidden&&!dialog.open&&(sinkOpen?(Math.abs(cameraCenter-9.08)>.001||Math.abs(cameraX)>.001||Math.abs(worldHeight-sinkSpan())>.001):(enteringProject||climb||!still||Math.abs(viewLevel-wantedLevel)>.001||Math.abs(cameraCenter-(overview?9.9:focusHeight(viewLevel)))>.001||Math.abs(worldHeight-desiredSpan())>.001||Math.abs(sway.x-(still?0:sway.targetX))>.001||Math.abs(sway.y-(still?0:sway.targetY))>.001)))requestPaint();
 }
 
 arrow.addEventListener('click',startClimb);$('#restart').addEventListener('click',reset);$('#retry').addEventListener('click',()=>location.reload());
@@ -285,6 +316,7 @@ function routeProject() {
   sinkOpen=true;wantedLevel=2;overview=false;
   document.body.classList.add('sink-open');
   if(loaded){
+   sinkCut.value=1;sinkReveal.visible=true;if(sinkSideCurtain)sinkSideCurtain.visible=true;
    sinkWindow.hidden=false;
    if(!sinkScreen.querySelector('iframe')){
     const game=document.createElement('iframe');game.title='Play Beneath the Sink';
@@ -296,19 +328,21 @@ function routeProject() {
   }
   return;
  }
- if(sinkOpen){sinkOpen=false;sinkWindow.hidden=true;sinkScreen.querySelector('iframe')?.remove();document.body.classList.remove('sink-open');wantedLevel=2;requestPaint();links[1].focus({preventScroll:true});}
+ if(sinkOpen){sinkOpen=false;sinkCut.value=0;if(sinkReveal)sinkReveal.visible=false;if(sinkSideCurtain)sinkSideCurtain.visible=false;sinkWindow.hidden=true;sinkScreen.querySelector('iframe')?.remove();document.body.classList.remove('sink-open');wantedLevel=2;requestPaint();links[1].focus({preventScroll:true});}
  if(n){$('#project-title').textContent='Project '+String(n).padStart(2,'0');if(!dialog.open){dialog.showModal();if(!reduceMotion.matches)dialog.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'translateY(0)'}],{duration:350,easing:'ease-out'});}}
  else if(dialog.open){dialog.close();requestPaint();}
 }
 function layoutSink(){
  if(!sinkOpen)return;
- const left=screenPoint(new THREE.Vector3(-1.52,9.045,0)),right=screenPoint(new THREE.Vector3(1.52,9.045,0));
- const center=screenPoint(new THREE.Vector3(0,9.045,0));
- sinkWindow.style.width=(right.x-left.x)+'px';
- sinkWindow.style.left=left.x+'px';
- sinkWindow.style.top=(center.y-sinkWindow.offsetHeight/2)+'px';
+ const i=sinkGeometry.inner;
+ const a=screenPoint(new THREE.Vector3(i.left,i.top,-.4)),b=screenPoint(new THREE.Vector3(i.right,i.bottom,-.4));
+ Object.assign(sinkScreen.style,{left:a.x+'px',top:a.y+'px',width:(b.x-a.x)+'px',height:(b.y-a.y)+'px'});
+ const sillLeft=screenPoint(new THREE.Vector3(-2.65,8.10,0)),sillRight=screenPoint(new THREE.Vector3(2.65,8.10,0));
+ const labelLeft=Math.max(16,sillLeft.x),labelRight=Math.min(width-16,sillRight.x);
+ Object.assign($('.sink-caption').style,{left:labelLeft+'px',top:(sillLeft.y-11)+'px',width:(labelRight-labelLeft)+'px'});
 }
 $('#sink-close').addEventListener('click',leaveProject);
+$('#sink-fullscreen').addEventListener('click',()=>sinkScreen.requestFullscreen?.());
 links.forEach(link=>link.addEventListener('click',e=>{
  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();if(enteringProject||climb)return;
  if(reduceMotion.matches){history.pushState({fromHouse:true},'',link.hash);routeProject();}

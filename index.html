@@ -9,10 +9,10 @@
   <meta name="description" content="White tiles, blue windows and a cat in a plaid snood. Follow the stairs into Hotcat's projects.">
   <link rel="preload" href="assets/fonts/uglyhandwriting.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="house.css?v=sink-window-7">
-  <link rel="stylesheet" href="sink-window.css?v=7">
+  <link rel="stylesheet" href="sink-window.css?v=9">
   <script src="isolation.js?v=1" defer></script>
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-  <script type="module" src="house.js?v=sink-window-7"></script>
+  <script type="module" src="house.js?v=sink-window-9"></script>
 </head>
 <body>
   <main id="scene" aria-label="Hotcat's blue-window house" aria-describedby="directions">
@@ -37,9 +37,8 @@
     <p id="position" class="sr-only" role="status">Street</p>
   </main>
   <section id="sink-window" aria-label="Beneath the Sink, inside the window" hidden>
-    <div class="window-reveal" aria-hidden="true"><i class="reveal-top"></i><i class="reveal-left"></i><i class="reveal-right"></i><i class="reveal-bottom"></i></div>
     <div id="sink-screen"><div id="sink-loading" role="status">Opening Beneath the Sink…</div></div>
-    <div class="sink-caption"><span>Beneath the Sink</span><button id="sink-close" type="button">Back to the house</button></div>
+    <div class="sink-caption"><span>Beneath the Sink</span><div><button id="sink-fullscreen" type="button">Fullscreen</button><button id="sink-close" type="button">Close</button></div></div>
   </section>
   <dialog id="project" aria-labelledby="project-title"><article class="project-sheet"><header><button id="return" type="button">Back to the house</button></header><h2 id="project-title"></h2><div id="project-content"></div></article></dialog>
   <noscript><p class="fallback">Enable JavaScript to follow the cat to the roof.</p></noscript>
