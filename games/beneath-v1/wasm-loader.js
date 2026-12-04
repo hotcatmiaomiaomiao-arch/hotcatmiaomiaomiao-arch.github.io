@@ -516,6 +516,9 @@ async function swKilled() {
         if (loadsStopped) return;
         if (ownsGame()) {
           cached = true;
+          navigator.serviceWorker.addEventListener('controllerchange',()=>{
+            if(!ownsGame()&&!loadsStopped)fail('The browser interrupted the game download. Please free some disk space, then reload to try again.');
+          });
           mark('sw');
           // The worker's 'mismatch' messages, listened for before this page binds its list and asks for its files (a message
           // with no listener yet is lost, and the worker tells each page once). The worker serves every page of its scope: a

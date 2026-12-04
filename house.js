@@ -328,8 +328,9 @@ async function launchSinkGame(){
  sinkLaunchPending=true;
  const loading=$('#sink-loading');loading.hidden=false;loading.textContent='Preparing the game…';
  const ready=await(window.houseIsolationReady||Promise.resolve(window.crossOriginIsolated));
+ if(generation!==mediaGeneration)return;
  sinkLaunchPending=false;
- if(generation!==mediaGeneration||!sinkOpen||sinkProject!==2)return;
+ if(!sinkOpen||sinkProject!==2)return;
  if(!ready||!window.crossOriginIsolated){
   loading.textContent='The game could not start. Please try again.';
   const retry=document.createElement('button');retry.type='button';retry.textContent='Retry';

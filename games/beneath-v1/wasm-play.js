@@ -1114,7 +1114,9 @@ function siteStarted(tau) {
   siteTimer = setInterval(() => {
     const t = (performance.now() - t0) / 1000;
     const eased = from + (0.99 - from) * (1 - Math.exp(-t / tau));
-    if (warm && warm.most > 0 && warm.pso > 0) {
+    if (boot && boot.bytes < boot.total) {
+      progress('Downloading the game… '+Math.round(boot.bytes/boot.total*100)+' %',eased);
+    } else if (warm && warm.most > 0 && warm.pso > 0) {
       const compiled = warm.most - warm.pso;
       progress(`Preparing shaders ${compiled} / ${warm.most}`, Math.max(eased * 0.5, from + (0.99 - from) * compiled / warm.most));
       ueSteps.set('site', 'active', `${compiled} / ${warm.most}`);
