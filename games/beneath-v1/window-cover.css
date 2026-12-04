@@ -1,0 +1,21 @@
+@font-face{font-family:UglyHandwriting;src:url('../../assets/fonts/uglyhandwriting.ttf') format('truetype');font-weight:400;font-display:swap}
+:root{--paint:#c8edff;--accent:#d8f2ff;--text:#e3f3ff;--muted:#b8d5ee;--panel:#1c3967e0;--line:#badfff50;--bad:#e0b8c9}
+html,body{background:#16345f;color:#e3f3ff}
+#cover,#cover #art,#cover #shell{background:transparent!important}
+#cover{background:radial-gradient(ellipse at 72% 15%,#9dc8ed90,transparent 48%),radial-gradient(ellipse at 12% 80%,#4677b7a0,transparent 55%),linear-gradient(145deg,#29588d,#102b55 65%,#254d80)!important;overflow:hidden}
+#cover::before{content:'';position:absolute;inset:-25%;background:repeating-linear-gradient(115deg,transparent 0 12%,#c5edff25 14% 16%,transparent 19% 31%);filter:blur(22px);transform:rotate(-6deg);animation:window-light 16s ease-in-out infinite alternate;pointer-events:none}
+#cover #art .title{z-index:1;top:50%;transform:translateY(-50%);padding:0 16px;box-sizing:border-box}
+#cover .title h1{font:400 clamp(20px,5vw,58px)/1.2 UglyHandwriting,cursive!important;letter-spacing:.015em;color:#e6f5ff;text-shadow:0 0 18px #a5d9ffb0,0 2px 5px #112d51;margin:0}
+#loader{width:min(74vw,350px);margin:clamp(12px,3vh,24px) auto 0}
+#loader .bar{height:3px;border:0;border-radius:0;background:#b6d9f52b;overflow:visible}
+#bar{background:#c8eeff;box-shadow:0 0 12px #a7ddff;max-width:100%}
+#progress-text{font:400 clamp(14px,1.7vw,18px)/1.5 UglyHandwriting,cursive;color:#d6eaff;margin-top:clamp(8px,2vh,18px);text-shadow:0 0 10px #91bfe680;overflow-wrap:anywhere}
+#notice,#notice.advice{font:400 14px/1.5 Arial,sans-serif;background:transparent;border:0;box-shadow:none;color:#b7cee7;padding:0;margin-top:18px;max-width:80%}
+#steps,#corner{display:none!important}
+#ended,#error{border:1px solid #b8dfff50;border-radius:2px;background:#173862e8;box-shadow:0 0 40px #87b9e22b;color:#e3f3ff;padding:28px}
+#ended h1{font:400 32px/1.2 UglyHandwriting,cursive;margin-bottom:12px}
+#ended .sub{font:400 18px/1.5 UglyHandwriting,cursive;color:#c6deef}
+#ended button,#error button,#ended a{font:400 19px/1.2 UglyHandwriting,cursive;background:#aecfe821;color:#e7f5ff;border:1px solid #badfff70;border-radius:2px;padding:10px 18px;text-decoration:none}
+#ended button:hover,#error button:hover{background:#aecfe842}
+@keyframes window-light{to{transform:translate(3%,2%) rotate(-2deg);opacity:.65}}
+@media(prefers-reduced-motion:reduce){#cover::before{animation:none}}

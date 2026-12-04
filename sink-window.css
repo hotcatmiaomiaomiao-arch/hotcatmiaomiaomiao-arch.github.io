@@ -1,14 +1,14 @@
 #sink-window { position:fixed; inset:0; z-index:12; pointer-events:none; }
 #sink-screen { position:absolute; overflow:hidden; background:#081725; pointer-events:auto; }
 #sink-screen iframe { position:absolute; inset:0; width:100%; height:100%; border:0; display:block; background:#081725; }
-#sink-loading { position:absolute; inset:0; display:grid; place-content:center; font:.9rem Arial,sans-serif; color:#d7e8ef; text-align:center; }
+#sink-loading { position:absolute; inset:0; display:grid; place-content:center; font:1.25rem 'UglyHandwriting',cursive; color:#d7e8ef; text-align:center; }
 .sink-caption { position:absolute; display:flex; align-items:center; justify-content:center; height:24px; color:#17334b; text-shadow:0 1px 2px #e7f6ff; pointer-events:auto; }
-.sink-caption span { font:1rem Georgia,serif; }
+.sink-caption span { font:1.25rem 'UglyHandwriting',cursive; }
 .sink-caption div { position:absolute; right:0; display:flex; gap:3px; }
-.sink-caption button { border:0; border-left:1px solid #617d9480; padding:3px 9px; color:#17334b; background:#cfdfeb38; font:.875rem Georgia,serif; text-shadow:0 1px 2px #e7f6ff; }
+.sink-caption button { border:0; border-left:1px solid #617d9480; padding:3px 9px; color:#17334b; background:#cfdfeb38; font:1.125rem 'UglyHandwriting',cursive; text-shadow:0 1px 2px #e7f6ff; }
 .sink-caption button:hover { background:#e3f0f5c4; }
 body.sink-open #scene-tools,body.sink-open .floor-access,body.sink-open #floor-caption,body.sink-open #intro,body.sink-open #climb,body.sink-open #climb-hint,body.sink-open #restart,body.sink-open .project-window { visibility:hidden; }
 body.sink-open #scene { pointer-events:none; }
 #sink-screen:fullscreen { position:fixed; inset:0!important; width:100vw!important; height:100vh!important; background:#000; }
 #sink-screen:fullscreen iframe { width:min(100vw,177.7778vh); height:min(100vh,56.25vw); left:50%; top:50%; transform:translate(-50%,-50%); }
-@media (max-width:600px) { .sink-caption {justify-content:flex-start;height:auto;gap:4px;flex-wrap:wrap;} .sink-caption span {font-size:.8rem;} .sink-caption div {position:static;margin-left:auto;} .sink-caption button {font-size:.8rem;padding:4px;} }
+@media (max-width:600px) { .sink-caption {justify-content:flex-start;height:auto;gap:4px;flex-wrap:wrap;} .sink-caption span {font-size:.9rem;} .sink-caption div {position:static;margin-left:auto;} .sink-caption button {font-size:.9rem;padding:4px;} }

@@ -90,7 +90,7 @@
 <!-- The lowest GPU limits the game's shaders need, below which the check stops with a message ("maxStorageBuffersPerShaderStage=12,
      maxSampledTexturesPerShaderStage=20"; empty: none). The engine's own (maxStorageBuffersPerShaderStage=9) apply whatever this says -->
 <meta name="ue-min-gpu-limits" content="">
-<meta name="ue-browser-advice" content="">
+<meta name="ue-browser-advice" content="none">
 <meta name="ue-args-firefox" content="">
 <!-- The lowest Safari and iOS version let in, for a build that runs there (Memory64 lowered at link); 0: no version test -->
 <meta name="ue-min-apple-version" content="26">
@@ -296,7 +296,7 @@ td:first-child{white-space:nowrap;color:var(--accent);width:1%}
 #steps,#corner{display:none!important} #cover .title h1{font-size:clamp(24px,5vw,52px)}
 #cover{background:radial-gradient(ellipse at 50% 25%,#1d3b4f,#071724)}
 #cover .card{max-width:90%} #bar{max-width:75vw}
-</style></head>
+</style><link rel="stylesheet" href="window-cover.css?v=2"></head>
 <body><canvas id="canvas" tabindex="0" aria-label="Beneath the Sink"></canvas><div id="status"></div>
 <div id="corner"><div id="hint" hidden><span id="hint-keys"></span><span class="sound" id="hint-sound" hidden data-i18n>Click or press a key for sound</span></div>
 <div id="toast" role="status" hidden><span id="toast-text"></span><button id="toast-close" type="button" aria-label="Dismiss">&times;</button></div></div>

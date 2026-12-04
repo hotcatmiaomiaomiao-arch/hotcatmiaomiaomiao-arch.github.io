@@ -321,7 +321,7 @@ function routeProject() {
    if(!sinkScreen.querySelector('iframe')){
     const game=document.createElement('iframe');game.title='Play Beneath the Sink';
     game.allow='autoplay; fullscreen; gamepad; cross-origin-isolated';
-    game.src='games/beneath-v1/index.html?embedded=1&wasmearly=0';
+    game.src='games/beneath-v1/index.html?embedded=1&wasmearly=0&cover=2';
     sinkScreen.append(game);$('#sink-close').focus();
    }
    requestPaint();
