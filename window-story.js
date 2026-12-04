@@ -18,6 +18,14 @@ export function createWindowStory(screen,{replay,close}){
   actions.append(button(n===1?'Yes, please':'Behind the scenes',()=>show(n),'story-primary'));
   card.append(eyebrow,h,actions);actions.lastElementChild.focus({preventScroll:true});
  }
+ function conceptChoice(){
+  project=2;const card=mount('story-invite');mode='choice';
+  const eyebrow=document.createElement('p');eyebrow.className='story-eyebrow';eyebrow.textContent='Thanks for watching';
+  const h=document.createElement('h2');h.textContent='What would you like to explore next?';
+  const actions=document.createElement('div');actions.className='story-actions';
+  actions.append(button('Play the game',()=>{clear();replay(2);},'story-primary'),button('View portfolio',()=>show(2)));
+  card.append(eyebrow,h,actions);actions.firstElementChild.focus({preventScroll:true});
+ }
  function show(n){
   project=n;index=0;const gallery=mount('story-gallery');mode='pages';
   const stage=document.createElement('button');stage.type='button';stage.className='story-page';
@@ -45,5 +53,5 @@ export function createWindowStory(screen,{replay,close}){
   }
   paint(0);stage.focus({preventScroll:true});
  }
- return {end,clear,get active(){return !!panel;},get mode(){return mode;}};
+ return {end,conceptChoice,clear,get active(){return !!panel;},get mode(){return mode;}};
 }

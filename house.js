@@ -3,7 +3,7 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { DRACOLoader } from './vendor/DRACOLoader.js';
 import './dreamcore.js?v=blue-haze-5';
 import { setMusicProjectOpen } from './music.js?v=bgm-6';
-import { createWindowStory } from './window-story.js?v=1';
+import { createWindowStory } from './window-story.js?v=2';
 
 const $ = selector => document.querySelector(selector);
 const clamp = (v, a=0, b=1) => Math.max(a,Math.min(b,v));
@@ -24,12 +24,16 @@ let windowFocus=0, enteringProject=null;
 let sinkOpen=false;
 let sinkProject=0;
 let sinkLaunchPending=false;
+let project2Mode='concept';
 const sinkWindow=$('#sink-window'),sinkScreen=$('#sink-screen');
 let gameCleanup=()=>{},mediaGeneration=0;
 const windowStory=createWindowStory(sinkScreen,{close:leaveProject,replay:()=>{clearWindowMedia();launchSinkGame();}});
 const sinkCut={value:0};
 const sinkOffset={value:0};
-const windowProjects={1:{title:'BPPV: A Day of Imbalance',type:'video'},2:{title:'Beneath the Sink',type:'game'}};
+const windowProjects={
+ 1:{title:'BPPV: A Day of Imbalance',video:'assets/video/bppv-a-day-of-imbalance.mp4',poster:'assets/video/bppv-poster.jpg'},
+ 2:{title:'Beneath the Sink',video:'assets/video/beneath-concept.mp4',poster:'assets/video/beneath-concept-poster.jpg'}
+};
 const sinkGeometry={outer:{left:-1.541,right:1.541,bottom:8.198,top:9.760},inner:{left:-1.368889,right:1.368889,bottom:8.209,top:9.749}};
 let sinkReveal,sinkSideCurtain;
 const sinkCurtains=new Map();
@@ -324,6 +328,7 @@ window.addEventListener('resize',()=>resize());
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();loaded=false;$('#load-error').hidden=false;arrow.disabled=true;});
 async function launchSinkGame(){
  if(sinkLaunchPending||sinkScreen.querySelector('iframe')||windowStory.active)return;
+ project2Mode='game';
  const generation=mediaGeneration;
  sinkLaunchPending=true;
  const loading=$('#sink-loading');loading.hidden=false;loading.textContent='Preparing the game…';
@@ -369,13 +374,13 @@ function clearWindowMedia(){
  if(video){video.pause();video.removeAttribute('src');video.load();video.remove();}
  sinkScreen.querySelector('iframe')?.remove();sinkScreen.querySelector('.video-start')?.remove();
 }
-function launchWindowVideo(){
- if(sinkScreen.querySelector('video')||windowStory.active)return;
+function launchWindowVideo(n){
+ if(sinkScreen.querySelector('video,iframe')||windowStory.active)return;
  const loading=$('#sink-loading');loading.hidden=true;
  const video=document.createElement('video');
  video.id='project-video';video.controls=true;video.playsInline=true;video.preload='metadata';
- video.setAttribute('aria-label',windowProjects[1].title);
- video.poster='assets/video/bppv-poster.jpg';video.src='assets/video/bppv-a-day-of-imbalance.mp4';
+ video.setAttribute('aria-label',windowProjects[n].title+(n===2?' — Concept video':''));
+ video.poster=windowProjects[n].poster;video.src=windowProjects[n].video;
  sinkScreen.append(video);
  const play=()=>video.play().catch(()=>{
   if(!video.isConnected||sinkScreen.querySelector('.video-start'))return;
@@ -383,7 +388,7 @@ function launchWindowVideo(){
   button.addEventListener('click',play);sinkScreen.append(button);
  });
  video.addEventListener('playing',()=>{sinkScreen.querySelector('.video-start')?.remove();});
- video.addEventListener('ended',()=>{if(sinkProject===1&&video.isConnected){clearWindowMedia();windowStory.end(1);}});
+ video.addEventListener('ended',()=>{if(sinkProject===n&&video.isConnected){clearWindowMedia();if(n===2)windowStory.conceptChoice();else windowStory.end(n);}});
  video.addEventListener('error',()=>{
   if(!video.isConnected||!video.hasAttribute('src'))return;
   video.hidden=true;loading.hidden=false;loading.textContent='The film could not load.';
@@ -397,7 +402,7 @@ function routeProject() {
  setMusicProjectOpen(!!n);
  if(windowProjects[n]){
   if(dialog.open)dialog.close();
-  if(sinkProject!==n)clearWindowMedia();
+  if(sinkProject!==n){clearWindowMedia();project2Mode='concept';}
   sinkOpen=true;sinkProject=n;wantedLevel=n;overview=false;
   $('.sink-caption span').textContent=windowProjects[n].title;
   sinkWindow.setAttribute('aria-label',windowProjects[n].title+', inside the window');
@@ -406,7 +411,7 @@ function routeProject() {
    sinkCut.value=1;sinkOffset.value=projectOffset(n);sinkReveal.position.y=sinkOffset.value;sinkReveal.visible=true;
    sinkCurtains.forEach(c=>c.visible=false);sinkSideCurtain=sinkCurtains.get(n);if(sinkSideCurtain)sinkSideCurtain.visible=true;
    sinkWindow.hidden=false;
-   if(windowProjects[n].type==='video')launchWindowVideo();else launchSinkGame();
+   if(n===2&&project2Mode==='game')launchSinkGame();else launchWindowVideo(n);
    requestPaint();
   }
   return;
