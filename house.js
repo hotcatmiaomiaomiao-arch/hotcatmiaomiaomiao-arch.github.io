@@ -20,6 +20,8 @@ let loaded=false, actorFloor=0, viewLevel=0, wantedLevel=0, climb=null, overview
 let elapsed=0, last=0, raf=0, width=1,height=1,worldHeight=7.8, cameraCenter=3.2, cameraX=1.28;
 let isDragging=false, dragY=0, dragLevel=0, dragged=0, hovered=null;
 let windowFocus=0, enteringProject=null;
+let sinkOpen=false;
+const sinkWindow=$('#sink-window'),sinkScreen=$('#sink-screen');
 let canopy,sun,shadowFrames=0;
 const canopyWind={value:0};
 const sway={x:0,y:0,targetX:0,targetY:0};
@@ -127,7 +129,7 @@ async function init() {
   cat=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:catTexture,transparent:true,alphaTest:.42,depthWrite:true,side:THREE.DoubleSide}));
   cat.name='Cat_Single_Image_Layer';world.add(cat);applyPose(routes.routes[0].keys[0]);
   loaded=true;setProgress(100);$('#loading').hidden=true;document.body.dataset.ready='true';
-  resize(true);updateControls();requestPaint();
+  resize(true);updateControls();routeProject();requestPaint();
   if(new URLSearchParams(location.search).has('debug'))window.__houseDebug={
    state:()=>({actorFloor,viewLevel,wantedLevel,climbing:!!climb,catPosition:cat.position.toArray(),facing:cat.userData.facing,ready:loaded,paused,elapsed,hovered: hovered?.name||null,hoverStrength:hovered?leafSprings.get(hovered)?.x:0,meshCount:metadata.mesh_count,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,windUniform:uniforms.find(u=>u.amplitude.value>0)?.time.value,shadowMode:"realtime-depth-map",shadowFrames,shadowMapReady:!!sun.shadow.map,shadowTime:canopyWind.value,viewBounds:[camera.position.x-worldHeight*width/height/2,camera.position.x+worldHeight*width/height/2],plantOffsets:plants.map(p=>p.rotation.z),fanAngles:moving.filter(o=>o.userData.meta.kind==='Fan').map(o=>o.rotation.z),cameraX,cameraCenter,worldWidth:worldHeight*width/height,windowFocus,sway:{...sway},enteringProject:!!enteringProject,doorIsStatic:metadata.groups.filter(g=>g.source_objects.some(n=>n.replace(/^INK_/,'').startsWith('Door_Leaf'))).every(g=>g.kind==='Static'),movingNames:moving.map(o=>o.name)}),
    plantPositions:()=>plants.map(o=>{const p=o.getWorldPosition(new THREE.Vector3());p.y+=(o.userData.meta.height||.5)*.65;return screenPoint(p);}),
@@ -195,15 +197,17 @@ function updateCamera(dt) {
  const focus=!overview&&!climb&&wantedLevel>=.8&&wantedLevel<4.5?1:0;
  windowFocus=mix(windowFocus,focus,reduceMotion.matches?1:1-Math.exp(-2.4*dt));
  const entry=enteringProject?smooth(enteringProject.time/.8):0;
- worldHeight=mix(worldHeight,desiredSpan()*(1-entry*.16),d);
- cameraCenter=mix(cameraCenter,overview?9.9:focusHeight(viewLevel),d);
- cameraX=mix(cameraX,overview?1.28:width<600?(climb?2.45:1.9):1.28-windowFocus*.32-entry*.5,d);
- const active=!paused&&!reduceMotion.matches&&!enteringProject;
+ const sinkEntry=sinkOpen?1:enteringProject?.hash==='#project-2'?entry:0;
+ const sinkSpan=Math.max(2.35,3.45/aspect);
+ worldHeight=mix(worldHeight,mix(desiredSpan()*(1-entry*.16),sinkSpan,sinkEntry),d);
+ cameraCenter=mix(cameraCenter,mix(overview?9.9:focusHeight(viewLevel),9.045,sinkEntry),d);
+ cameraX=mix(cameraX,mix(overview?1.28:width<600?(climb?2.45:1.9):1.28-windowFocus*.32-entry*.5,0,sinkEntry),d);
+ const active=!paused&&!reduceMotion.matches&&!enteringProject&&!sinkOpen;
  sway.x=mix(sway.x,active?sway.targetX:0,d);sway.y=mix(sway.y,active?sway.targetY:0,d);
  const sx=sway.x*worldHeight*aspect*.007,sy=sway.y*worldHeight*.006;
  camera.left=-worldHeight*aspect/2;camera.right=worldHeight*aspect/2;camera.top=worldHeight/2;camera.bottom=-worldHeight/2;
  const halfWidth=worldHeight*aspect/2;
- const viewX=overview?cameraX+sx:clamp(cameraX+sx,-3.12+halfWidth,5.68-halfWidth);
+ const viewX=overview||sinkEntry>0?cameraX+sx:clamp(cameraX+sx,-3.12+halfWidth,5.68-halfWidth);
  camera.position.set(viewX,cameraCenter+sy,35);camera.lookAt(viewX,cameraCenter+sy,0);camera.updateProjectionMatrix();camera.updateMatrixWorld();
 }
 function layoutTargets() {
@@ -221,7 +225,7 @@ function layoutTargets() {
  if(!climb)$('#floor-caption').textContent=overview?'Overview':floorNames[Math.round(viewLevel)];
 }
 function animateEnvironment(dt) {
- const active=!paused&&!reduceMotion.matches;if(active)elapsed+=dt;
+ const active=!paused&&!reduceMotion.matches&&!sinkOpen;if(active)elapsed+=dt;
  for(const u of uniforms)u.time.value=elapsed;
  if(active)updateCanopy();
  for(const o of moving){
@@ -249,9 +253,9 @@ function paint(now) {
   enteringProject.time+=dt;
   if(enteringProject.time>=.8){const hash=enteringProject.hash;enteringProject=null;history.pushState({fromHouse:true},'',hash);routeProject();}
  }
- updateCamera(dt);animateEnvironment(dt);layoutTargets();renderer.render(world,camera);
+ updateCamera(dt);animateEnvironment(dt);layoutTargets();layoutSink();renderer.render(world,camera);
  const still=paused||reduceMotion.matches;
- if(!document.hidden&&!dialog.open&&(enteringProject||climb||!still||Math.abs(viewLevel-wantedLevel)>.001||Math.abs(cameraCenter-(overview?9.9:focusHeight(viewLevel)))>.001||Math.abs(worldHeight-desiredSpan())>.001||Math.abs(sway.x-(still?0:sway.targetX))>.001||Math.abs(sway.y-(still?0:sway.targetY))>.001))requestPaint();
+ if(!document.hidden&&!dialog.open&&(sinkOpen?(Math.abs(cameraCenter-9.045)>.001||Math.abs(cameraX)>.001||Math.abs(worldHeight-Math.max(2.35,3.45/(width/height)))>.001):(enteringProject||climb||!still||Math.abs(viewLevel-wantedLevel)>.001||Math.abs(cameraCenter-(overview?9.9:focusHeight(viewLevel)))>.001||Math.abs(worldHeight-desiredSpan())>.001||Math.abs(sway.x-(still?0:sway.targetX))>.001||Math.abs(sway.y-(still?0:sway.targetY))>.001)))requestPaint();
 }
 
 arrow.addEventListener('click',startClimb);$('#restart').addEventListener('click',reset);$('#retry').addEventListener('click',()=>location.reload());
@@ -268,7 +272,7 @@ root.addEventListener('pointermove',e=>{
 window.addEventListener('pointerup',()=>{isDragging=false;});
 root.addEventListener('pointerleave',()=>{hovered=null;isDragging=false;sway.targetX=sway.targetY=0;requestPaint();});
 root.addEventListener('click',e=>{if(dragged>8){e.preventDefault();e.stopPropagation();dragged=0;}},true);
-window.addEventListener('keydown',e=>{if(dialog.open||e.target.closest('button,a,input'))return;if(e.key==='ArrowUp'){e.preventDefault();startClimb();}else if(e.key==='Home'){e.preventDefault();reset();}});
+window.addEventListener('keydown',e=>{if(sinkOpen){if(e.key==='Escape')leaveProject();return;}if(dialog.open||e.target.closest('button,a,input'))return;if(e.key==='ArrowUp'){e.preventDefault();startClimb();}else if(e.key==='Home'){e.preventDefault();reset();}});
 reduceMotion.addEventListener('change',()=>{if(climb&&reduceMotion.matches){applyPose(climb.route.keys.at(-1));actorFloor=climb.route.to;wantedLevel=actorFloor;climb=null;updateControls();}requestPaint();});
 document.addEventListener('visibilitychange',()=>{last=performance.now();if(!document.hidden)requestPaint();});
 window.addEventListener('resize',()=>resize());
@@ -276,9 +280,35 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();loaded=false;$
 function routeProject() {
  const n=Number(location.hash.match(/^#project-([1-4])$/)?.[1]||0);
  setMusicProjectOpen(!!n);
+ if(n===2){
+  if(dialog.open)dialog.close();
+  sinkOpen=true;wantedLevel=2;overview=false;
+  document.body.classList.add('sink-open');
+  if(loaded){
+   sinkWindow.hidden=false;
+   if(!sinkScreen.querySelector('iframe')){
+    const game=document.createElement('iframe');game.title='Play Beneath the Sink';
+    game.allow='autoplay; fullscreen; gamepad; cross-origin-isolated';
+    game.src='games/beneath-v1/index.html?embedded=1&wasmearly=0';
+    sinkScreen.append(game);$('#sink-close').focus();
+   }
+   requestPaint();
+  }
+  return;
+ }
+ if(sinkOpen){sinkOpen=false;sinkWindow.hidden=true;sinkScreen.querySelector('iframe')?.remove();document.body.classList.remove('sink-open');wantedLevel=2;requestPaint();links[1].focus({preventScroll:true});}
  if(n){$('#project-title').textContent='Project '+String(n).padStart(2,'0');if(!dialog.open){dialog.showModal();if(!reduceMotion.matches)dialog.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'translateY(0)'}],{duration:350,easing:'ease-out'});}}
  else if(dialog.open){dialog.close();requestPaint();}
 }
+function layoutSink(){
+ if(!sinkOpen)return;
+ const left=screenPoint(new THREE.Vector3(-1.52,9.045,0)),right=screenPoint(new THREE.Vector3(1.52,9.045,0));
+ const center=screenPoint(new THREE.Vector3(0,9.045,0));
+ sinkWindow.style.width=(right.x-left.x)+'px';
+ sinkWindow.style.left=left.x+'px';
+ sinkWindow.style.top=(center.y-sinkWindow.offsetHeight/2)+'px';
+}
+$('#sink-close').addEventListener('click',leaveProject);
 links.forEach(link=>link.addEventListener('click',e=>{
  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();if(enteringProject||climb)return;
  if(reduceMotion.matches){history.pushState({fromHouse:true},'',link.hash);routeProject();}

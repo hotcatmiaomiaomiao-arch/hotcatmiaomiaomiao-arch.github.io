@@ -8,9 +8,11 @@
   <title>Play with Perspective · Hotcat</title>
   <meta name="description" content="White tiles, blue windows and a cat in a plaid snood. Follow the stairs into Hotcat's projects.">
   <link rel="preload" href="assets/fonts/uglyhandwriting.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="house.css?v=bgm-6">
+  <link rel="stylesheet" href="house.css?v=sink-window-7">
+  <link rel="stylesheet" href="sink-window.css?v=7">
+  <script src="isolation.js?v=1" defer></script>
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-  <script type="module" src="house.js?v=bgm-6"></script>
+  <script type="module" src="house.js?v=sink-window-7"></script>
 </head>
 <body>
   <main id="scene" aria-label="Hotcat's blue-window house" aria-describedby="directions">
@@ -29,11 +31,16 @@
       <button type="button" data-floor="0">Street</button><button type="button" data-floor="1">1F</button><button type="button" data-floor="2">2F</button><button type="button" data-floor="3">3F</button><button type="button" data-floor="4">4F</button><button type="button" data-floor="5">Roof</button>
     </nav>
     <a class="project-window" href="#project-1" aria-label="Open project 01" hidden><span>Project 01</span></a>
-    <a class="project-window" href="#project-2" aria-label="Open project 02" hidden><span>Project 02</span></a>
+    <a class="project-window" href="#project-2" aria-label="Enter Beneath the Sink" hidden><span>Beneath the Sink</span></a>
     <a class="project-window" href="#project-3" aria-label="Open project 03" hidden><span>Project 03</span></a>
     <a class="project-window" href="#project-4" aria-label="Open project 04" hidden><span>Project 04</span></a>
     <p id="position" class="sr-only" role="status">Street</p>
   </main>
+  <section id="sink-window" aria-label="Beneath the Sink, inside the window" hidden>
+    <div class="window-reveal" aria-hidden="true"><i class="reveal-top"></i><i class="reveal-left"></i><i class="reveal-right"></i><i class="reveal-bottom"></i></div>
+    <div id="sink-screen"><div id="sink-loading" role="status">Opening Beneath the Sink…</div></div>
+    <div class="sink-caption"><span>Beneath the Sink</span><button id="sink-close" type="button">Back to the house</button></div>
+  </section>
   <dialog id="project" aria-labelledby="project-title"><article class="project-sheet"><header><button id="return" type="button">Back to the house</button></header><h2 id="project-title"></h2><div id="project-content"></div></article></dialog>
   <noscript><p class="fallback">Enable JavaScript to follow the cat to the roof.</p></noscript>
 </body>
