@@ -1,5 +1,5 @@
 // Shared end cards and the owner's portfolio pages, inside the existing window.
-export function createWindowStory(screen,{replay,close}){
+export function createWindowStory(screen,{close}){
  let panel=null,project=0,index=0,mode='',turn=0;
  const pages=n=>Array.from({length:5},(_,i)=>`assets/portfolio/${n==='bppv'?'bppv':'beneath'}-${i+1}.jpg`);
  function clear(){turn++;panel?.remove();panel=null;mode='';}
@@ -9,22 +9,22 @@ export function createWindowStory(screen,{replay,close}){
  function mount(className){
   clear();panel=document.createElement('section');panel.className='window-story '+className;screen.append(panel);return panel;
  }
- function end(n){
-  project=n;const card=mount('story-invite');mode='invite';
-  const eyebrow=document.createElement('p');eyebrow.className='story-eyebrow';eyebrow.textContent=n==='bppv'?'Thanks for watching':'Thanks for playing';
-  const h=document.createElement('h2');h.textContent='Want to see the portfolio?';
-  const actions=document.createElement('div');actions.className='story-actions';
-  if(n==='beneath')actions.append(button('Play again',()=>{clear();replay(n);}));
-  actions.append(button('View portfolio',()=>show(n),'story-primary'));
-  card.append(eyebrow,h,actions);actions.lastElementChild.focus({preventScroll:true});
- }
- function conceptChoice(){
-  project='beneath';const card=mount('story-invite');mode='choice';
-  const eyebrow=document.createElement('p');eyebrow.className='story-eyebrow';eyebrow.textContent='Thanks for watching';
-  const h=document.createElement('h2');h.textContent='What would you like to explore next?';
-  const actions=document.createElement('div');actions.className='story-actions';
-  actions.append(button('Play the game',()=>{clear();replay('beneath');},'story-primary'),button('View portfolio',()=>show('beneath')));
-  card.append(eyebrow,h,actions);actions.firstElementChild.focus({preventScroll:true});
+ function about(){
+  const card=mount('project-about');mode='about';
+  card.setAttribute('aria-label','About Beneath the Sink');card.tabIndex=0;
+  card.innerHTML=`<div class="about-content">
+   <p class="about-kicker">A MICROSCOPIC JOURNEY THROUGH THE EVERYDAY</p>
+   <h1>Beneath the Sink</h1>
+   <ul class="about-tags" aria-label="Project themes"><li>Microbial ecology</li><li>Environmental storytelling</li><li>First-person exploration</li><li>Unreal Engine 5</li></ul>
+   <p class="about-description"><em>Beneath the Sink</em> is a microscopic exploration game set in a kitchen sink and its drainpipe. Players meet six kinds of microbes and their colonies, learning their habits through conversation. As players venture deeper, environmental readings shift and the microbes warn of a creature ahead. At the end of the pipe, it swallows them, turning the curious explorer into prey.</p>
+   <p class="about-duration">Duration: 1/2026-11/2026</p>
+   <div class="about-links">
+    <a href="https://youtu.be/TpB0oQ22YDc" target="_blank" rel="noopener noreferrer">Walkthrough Video Link <span>youtu.be/TpB0oQ22YDc</span></a>
+    <a href="https://youtu.be/-Ixze5EYrDU" target="_blank" rel="noopener noreferrer">Concept Video Link <span>youtu.be/-Ixze5EYrDU</span></a>
+    <a href="https://github.com/hotcatmiaomiaomiao-arch/Beneath-the-Sink" target="_blank" rel="noopener noreferrer">Game Link <span>github.com/hotcatmiaomiaomiao-arch/Beneath-the-Sink</span></a>
+   </div>
+  </div>`;
+  card.focus({preventScroll:true});
  }
  function show(n){
   project=n;index=0;const gallery=mount('story-gallery');mode='pages';
@@ -53,5 +53,5 @@ export function createWindowStory(screen,{replay,close}){
   }
   paint(0);stage.focus({preventScroll:true});
  }
- return {end,conceptChoice,clear,get active(){return !!panel;},get mode(){return mode;}};
+ return {about,show,clear,get active(){return !!panel;},get mode(){return mode;}};
 }

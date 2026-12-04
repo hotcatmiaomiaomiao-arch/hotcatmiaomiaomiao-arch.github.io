@@ -3,7 +3,7 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { DRACOLoader } from './vendor/DRACOLoader.js';
 import './dreamcore.js?v=blue-haze-5';
 import { setMusicProjectOpen } from './music.js?v=bgm-6';
-import { createWindowStory } from './window-story.js?v=3';
+import { createWindowStory } from './window-story.js?v=4';
 
 const $ = selector => document.querySelector(selector);
 const clamp = (v, a=0, b=1) => Math.max(a,Math.min(b,v));
@@ -25,9 +25,10 @@ let sinkOpen=false;
 let sinkProject=0;
 let sinkLaunchPending=false;
 let sinkMode='concept';
+let videoBookmark=0;
 const sinkWindow=$('#sink-window'),sinkScreen=$('#sink-screen');
 let gameCleanup=()=>{},mediaGeneration=0;
-const windowStory=createWindowStory(sinkScreen,{close:leaveProject,replay:()=>{clearWindowMedia();launchSinkGame();}});
+const windowStory=createWindowStory(sinkScreen,{close:leaveProject});
 const sinkCut={value:0};
 const sinkOffset={value:0};
 const windowProjects={
@@ -345,27 +346,17 @@ async function launchSinkGame(){
  const game=document.createElement('iframe');game.title='Play Beneath the Sink';
  game.allow='autoplay; fullscreen; gamepad; cross-origin-isolated';
  game.src='games/beneath-v1/index.html?embedded=1&wasmearly=0&cover=3';
- let observer;
- const onEnd=()=>{
-  if(!game.isConnected||windowStory.active)return;
-  const d=game.contentDocument;
-  // Only the engine's successful end card leads to the portfolio; crashes retain Retry.
-  if(d?.body?.dataset.cover!=='ended'||!d.querySelector('#ended')||d.querySelector('#ended').hidden||d.querySelector('#ended-why')?.hidden===false)return;
-  clearWindowMedia();loading.hidden=true;windowStory.end('beneath');
- };
  game.addEventListener('load',()=>{
-  observer?.disconnect();
   if(!game.isConnected)return;
   try{
    const d=game.contentDocument;
    if(!d?.querySelector('#canvas'))throw new Error('Game document unavailable');
-   observer=new MutationObserver(onEnd);observer.observe(d.body,{subtree:true,attributes:true,attributeFilter:['hidden','data-cover']});onEnd();
   }catch(error){
    console.warn(error);game.remove();loading.hidden=false;loading.textContent='The game could not load. ';
    const retry=document.createElement('button');retry.textContent='Retry';retry.onclick=()=>{clearWindowMedia();launchSinkGame();};loading.append(retry);
   }
  });
- gameCleanup=()=>{observer?.disconnect();try{const w=game.contentWindow;w.document.exitPointerLock?.();w.ueWorkers?.live?.forEach(worker=>worker.terminate());w.Module?.ueAudioContext?.close().catch(()=>{});}catch{}};
+ gameCleanup=()=>{try{const w=game.contentWindow;w.document.exitPointerLock?.();w.ueWorkers?.live?.forEach(worker=>worker.terminate());w.Module?.ueAudioContext?.close().catch(()=>{});}catch{}};
  sinkScreen.append(game);loading.hidden=true;$('#sink-close').focus();
 }
 function clearWindowMedia(){
@@ -388,7 +379,7 @@ function launchWindowVideo(n){
   button.addEventListener('click',play);sinkScreen.append(button);
  });
  video.addEventListener('playing',()=>{sinkScreen.querySelector('.video-start')?.remove();});
- video.addEventListener('ended',()=>{if(sinkProject===n&&video.isConnected){clearWindowMedia();if(windowProjects[n].id==='beneath')windowStory.conceptChoice();else windowStory.end(windowProjects[n].id);}});
+ video.addEventListener('loadedmetadata',()=>{if(videoBookmark>0&&videoBookmark<video.duration-.5)video.currentTime=videoBookmark;},{once:true});
  video.addEventListener('error',()=>{
   if(!video.isConnected||!video.hasAttribute('src'))return;
   video.hidden=true;loading.hidden=false;loading.textContent='The film could not load.';
@@ -397,12 +388,35 @@ function launchWindowVideo(n){
  });
  play();$('#sink-close').focus({preventScroll:true});
 }
+function updateSectionNavigation(){
+ const beneath=windowProjects[sinkProject]?.id==='beneath';
+ document.querySelectorAll('[data-section]').forEach(button=>{
+  const section=button.dataset.section;
+  button.hidden=!beneath&&(section==='about'||section==='game');
+  button.setAttribute('aria-pressed',String(section===sinkMode));
+  if(section==='concept')button.textContent=beneath?'Concept video':'Film';
+ });
+}
+function showWindowSection(){
+ updateSectionNavigation();
+ if(sinkScreen.querySelector('video,iframe')||windowStory.active||sinkLaunchPending)return;
+ $('#sink-loading').hidden=true;
+ if(sinkMode==='about')windowStory.about();
+ else if(sinkMode==='portfolio')windowStory.show(windowProjects[sinkProject].id);
+ else if(sinkMode==='game')launchSinkGame();
+ else launchWindowVideo(sinkProject);
+}
+document.querySelectorAll('[data-section]').forEach(button=>button.addEventListener('click',()=>{
+ if(!sinkOpen||button.hidden||sinkMode===button.dataset.section)return;
+ const video=sinkScreen.querySelector('video');if(video)videoBookmark=video.ended?0:video.currentTime;
+ clearWindowMedia();sinkMode=button.dataset.section;showWindowSection();
+}));
 function routeProject() {
  const n=Number(location.hash.match(/^#project-([1-4])$/)?.[1]||0);
  setMusicProjectOpen(!!n);
  if(windowProjects[n]){
   if(dialog.open)dialog.close();
-  if(sinkProject!==n){clearWindowMedia();sinkMode='concept';}
+  if(sinkProject!==n){clearWindowMedia();sinkMode='concept';videoBookmark=0;}
   sinkOpen=true;sinkProject=n;wantedLevel=n;overview=false;
   $('.sink-caption span').textContent=windowProjects[n].title;
   sinkWindow.setAttribute('aria-label',windowProjects[n].title+', inside the window');
@@ -411,7 +425,7 @@ function routeProject() {
    sinkCut.value=1;sinkOffset.value=projectOffset(n);sinkReveal.position.y=sinkOffset.value;sinkReveal.visible=true;
    sinkCurtains.forEach(c=>c.visible=false);sinkSideCurtain=sinkCurtains.get(n);if(sinkSideCurtain)sinkSideCurtain.visible=true;
    sinkWindow.hidden=false;
-   if(windowProjects[n].id==='beneath'&&sinkMode==='game')launchSinkGame();else launchWindowVideo(n);
+   showWindowSection();
    requestPaint();
   }
   return;
