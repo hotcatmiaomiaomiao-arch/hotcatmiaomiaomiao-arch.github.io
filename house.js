@@ -3,7 +3,7 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { DRACOLoader } from './vendor/DRACOLoader.js';
 import './dreamcore.js?v=blue-haze-5';
 import { setMusicProjectOpen } from './music.js?v=bgm-6';
-import { createWindowStory } from './window-story.js?v=4';
+import { createWindowStory } from './window-story.js?v=5';
 
 const $ = selector => document.querySelector(selector);
 const clamp = (v, a=0, b=1) => Math.max(a,Math.min(b,v));
@@ -392,7 +392,7 @@ function updateSectionNavigation(){
  const beneath=windowProjects[sinkProject]?.id==='beneath';
  document.querySelectorAll('[data-section]').forEach(button=>{
   const section=button.dataset.section;
-  button.hidden=!beneath&&(section==='about'||section==='game');
+  button.hidden=!beneath&&section==='game';
   button.setAttribute('aria-pressed',String(section===sinkMode));
   if(section==='concept')button.textContent=beneath?'Concept video':'Film';
  });
@@ -401,7 +401,7 @@ function showWindowSection(){
  updateSectionNavigation();
  if(sinkScreen.querySelector('video,iframe')||windowStory.active||sinkLaunchPending)return;
  $('#sink-loading').hidden=true;
- if(sinkMode==='about')windowStory.about();
+ if(sinkMode==='about')windowStory.about(windowProjects[sinkProject].id);
  else if(sinkMode==='portfolio')windowStory.show(windowProjects[sinkProject].id);
  else if(sinkMode==='game')launchSinkGame();
  else launchWindowVideo(sinkProject);

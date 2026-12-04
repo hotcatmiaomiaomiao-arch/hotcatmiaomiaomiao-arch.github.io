@@ -9,10 +9,20 @@ export function createWindowStory(screen,{close}){
  function mount(className){
   clear();panel=document.createElement('section');panel.className='window-story '+className;screen.append(panel);return panel;
  }
- function about(){
-  const card=mount('project-about');mode='about';
-  card.setAttribute('aria-label','About Beneath the Sink');card.tabIndex=0;
-  card.innerHTML=`<div class="about-content">
+ function about(n){
+  const bppv=n==='bppv';
+  const card=mount('project-about'+(bppv?' about-bppv':''));mode='about';
+  card.setAttribute('aria-label',bppv?'About BPPV: A Day of Imbalance':'About Beneath the Sink');card.tabIndex=0;
+  card.innerHTML=bppv?`<div class="about-content">
+   <h1>BPPV: A Day of Imbalance</h1>
+   <h2 class="about-section-heading">Project Concept</h2>
+   <p class="about-description">Inspired by my experience of benign paroxysmal positional vertigo (BPPV), this interactive installation explores how bodily imbalance reshapes everyday perception.</p>
+   <p class="about-description">First-person imagery portrays irregular daily routines and the experience of living with vertigo from a young person’s perspective. Informed by the medical mechanisms of BPPV, the work translates bodily experience into movement, image, and light, inviting viewers to explore how imbalance alters their relationship with time, space, and daily life.</p>
+   <p class="about-duration">Duration: May/2025-Aug/2026</p>
+   <h2 class="about-section-heading">Keywords</h2>
+   <p class="about-keywords">BPPV / Nystagmus / Vertigo / First-person Video / Interactive Installation / Embodied Perception / TouchDesigner / Arduino</p>
+   <div class="about-links"><a href="https://youtu.be/z4U7uiMKnr8" target="_blank" rel="noopener noreferrer">Video Link <span>youtu.be/z4U7uiMKnr8</span></a></div>
+  </div>`:`<div class="about-content">
    <p class="about-kicker">A MICROSCOPIC JOURNEY THROUGH THE EVERYDAY</p>
    <h1>Beneath the Sink</h1>
    <ul class="about-tags" aria-label="Project themes"><li>Microbial ecology</li><li>Environmental storytelling</li><li>First-person exploration</li><li>Unreal Engine 5</li></ul>
