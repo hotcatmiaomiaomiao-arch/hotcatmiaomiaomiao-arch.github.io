@@ -12,26 +12,26 @@
   <link rel="stylesheet" href="sink-window.css?v=13">
   <script src="isolation.js?v=3" defer></script>
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-  <script type="module" src="house.js?v=sink-window-15"></script>
+  <script type="module" src="house.js?v=sink-window-16"></script>
 </head>
 <body>
   <main id="scene" aria-label="Hotcat's blue-window house" aria-describedby="directions">
     <img id="poster" src="assets/model/building-poster.jpg" alt="A white-tiled house with cobalt-blue windows and a staircase on the right leading to the roof">
     <canvas id="facade" aria-label="Interactive building scene"></canvas>
-    <p id="directions" class="sr-only">Use the up arrow to follow the cat one floor at a time, all the way to the roof. Scroll or drag to explore. Click a blue window to open a project. Hover over plants to gently move their leaves.</p>
+    <p id="directions" class="sr-only">Use the up arrow to follow hotcat one floor at a time, all the way to the roof. Scroll or drag to explore. Click a blue window to open a project. Hover over plants to gently move their leaves.</p>
     <div id="loading" role="status"><span>Opening the house</span><progress max="100" value="0" aria-label="Scene loading progress"></progress></div>
     <div id="load-error" hidden><p>The scene couldn't load.</p><button id="retry" type="button">Try again</button></div>
     <div id="intro"><p>hotcat</p><h1>play with<br>perspective</h1></div>
     <div id="floor-caption" aria-live="polite">Street</div>
     <button id="climb" type="button" class="stair-arrow" aria-label="Go up one floor" disabled><span aria-hidden="true">↑</span></button>
-    <span id="climb-hint" aria-hidden="true">Follow the cat</span>
+    <span id="climb-hint" aria-hidden="true">Follow hotcat</span>
     <button id="restart" type="button" hidden>Back to street</button>
     <div id="scene-tools"><button id="sound" type="button" aria-label="Turn background music on" aria-pressed="false">Sound on</button><button id="overview" type="button" aria-pressed="false">Overview</button><button id="motion" type="button" aria-pressed="false">Pause motion</button></div>
     <nav class="floor-access" aria-label="Explore floors">
       <button type="button" data-floor="0">Street</button><button type="button" data-floor="1">1F</button><button type="button" data-floor="2">2F</button><button type="button" data-floor="3">3F</button><button type="button" data-floor="4">4F</button><button type="button" data-floor="5">Roof</button>
     </nav>
-    <a class="project-window" href="#project-1" aria-label="Watch BPPV: A Day of Imbalance" hidden><span>BPPV: A Day of Imbalance</span></a>
-    <a class="project-window" href="#project-2" aria-label="Enter Beneath the Sink" hidden><span>Beneath the Sink</span></a>
+    <a class="project-window" href="#project-1" aria-label="Enter Beneath the Sink" hidden><span>Beneath the Sink</span></a>
+    <a class="project-window" href="#project-2" aria-label="Watch BPPV: A Day of Imbalance" hidden><span>BPPV: A Day of Imbalance</span></a>
     <a class="project-window" href="#project-3" aria-label="Open project 03" hidden><span>Project 03</span></a>
     <a class="project-window" href="#project-4" aria-label="Open project 04" hidden><span>Project 04</span></a>
     <p id="position" class="sr-only" role="status">Street</p>
@@ -41,6 +41,6 @@
     <div class="sink-caption"><span>Beneath the Sink</span><div><button id="sink-fullscreen" type="button">Fullscreen</button><button id="sink-close" type="button">Close</button></div></div>
   </section>
   <dialog id="project" aria-labelledby="project-title"><article class="project-sheet"><header><button id="return" type="button">Back to the house</button></header><h2 id="project-title"></h2><div id="project-content"></div></article></dialog>
-  <noscript><p class="fallback">Enable JavaScript to follow the cat to the roof.</p></noscript>
+  <noscript><p class="fallback">Enable JavaScript to follow hotcat to the roof.</p></noscript>
 </body>
 </html>

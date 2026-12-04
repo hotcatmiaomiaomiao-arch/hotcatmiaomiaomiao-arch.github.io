@@ -1,7 +1,7 @@
 // Shared end cards and the owner's portfolio pages, inside the existing window.
 export function createWindowStory(screen,{replay,close}){
  let panel=null,project=0,index=0,mode='',turn=0;
- const pages=n=>Array.from({length:5},(_,i)=>`assets/portfolio/${n===1?'bppv':'beneath'}-${i+1}.jpg`);
+ const pages=n=>Array.from({length:5},(_,i)=>`assets/portfolio/${n==='bppv'?'bppv':'beneath'}-${i+1}.jpg`);
  function clear(){turn++;panel?.remove();panel=null;mode='';}
  function button(text,action,className=''){
   const b=document.createElement('button');b.type='button';b.textContent=text;b.className=className;b.addEventListener('click',action);return b;
@@ -11,19 +11,19 @@ export function createWindowStory(screen,{replay,close}){
  }
  function end(n){
   project=n;const card=mount('story-invite');mode='invite';
-  const eyebrow=document.createElement('p');eyebrow.className='story-eyebrow';eyebrow.textContent=n===1?'Thanks for watching':'Thanks for playing';
-  const h=document.createElement('h2');h.textContent='Want to see behind the scenes?';
+  const eyebrow=document.createElement('p');eyebrow.className='story-eyebrow';eyebrow.textContent=n==='bppv'?'Thanks for watching':'Thanks for playing';
+  const h=document.createElement('h2');h.textContent='Want to see the portfolio?';
   const actions=document.createElement('div');actions.className='story-actions';
-  if(n===2)actions.append(button('Play again',()=>{clear();replay(n);}));
-  actions.append(button(n===1?'Yes, please':'Behind the scenes',()=>show(n),'story-primary'));
+  if(n==='beneath')actions.append(button('Play again',()=>{clear();replay(n);}));
+  actions.append(button('View portfolio',()=>show(n),'story-primary'));
   card.append(eyebrow,h,actions);actions.lastElementChild.focus({preventScroll:true});
  }
  function conceptChoice(){
-  project=2;const card=mount('story-invite');mode='choice';
+  project='beneath';const card=mount('story-invite');mode='choice';
   const eyebrow=document.createElement('p');eyebrow.className='story-eyebrow';eyebrow.textContent='Thanks for watching';
   const h=document.createElement('h2');h.textContent='What would you like to explore next?';
   const actions=document.createElement('div');actions.className='story-actions';
-  actions.append(button('Play the game',()=>{clear();replay(2);},'story-primary'),button('View portfolio',()=>show(2)));
+  actions.append(button('Play the game',()=>{clear();replay('beneath');},'story-primary'),button('View portfolio',()=>show('beneath')));
   card.append(eyebrow,h,actions);actions.firstElementChild.focus({preventScroll:true});
  }
  function show(n){
@@ -48,7 +48,7 @@ export function createWindowStory(screen,{replay,close}){
    status.textContent='Loading page…';status.hidden=false;img.hidden=true;
    img.onload=()=>{if(ticket!==turn)return;img.hidden=false;status.hidden=true;};
    img.onerror=()=>{if(ticket!==turn)return;status.textContent='This page could not load. ';status.append(button('Retry',()=>paint(i)));};
-   img.alt=`${n===1?'BPPV: A Day of Imbalance':'Beneath the Sink'} — portfolio page ${i+1}`;img.src=pages(n)[i];
+   img.alt=`${n==='bppv'?'BPPV: A Day of Imbalance':'Beneath the Sink'} — portfolio page ${i+1}`;img.src=pages(n)[i];
    if(i<4){const preload=new Image();preload.src=pages(n)[i+1];}
   }
   paint(0);stage.focus({preventScroll:true});

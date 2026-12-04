@@ -3,7 +3,7 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { DRACOLoader } from './vendor/DRACOLoader.js';
 import './dreamcore.js?v=blue-haze-5';
 import { setMusicProjectOpen } from './music.js?v=bgm-6';
-import { createWindowStory } from './window-story.js?v=2';
+import { createWindowStory } from './window-story.js?v=3';
 
 const $ = selector => document.querySelector(selector);
 const clamp = (v, a=0, b=1) => Math.max(a,Math.min(b,v));
@@ -24,15 +24,15 @@ let windowFocus=0, enteringProject=null;
 let sinkOpen=false;
 let sinkProject=0;
 let sinkLaunchPending=false;
-let project2Mode='concept';
+let sinkMode='concept';
 const sinkWindow=$('#sink-window'),sinkScreen=$('#sink-screen');
 let gameCleanup=()=>{},mediaGeneration=0;
 const windowStory=createWindowStory(sinkScreen,{close:leaveProject,replay:()=>{clearWindowMedia();launchSinkGame();}});
 const sinkCut={value:0};
 const sinkOffset={value:0};
 const windowProjects={
- 1:{title:'BPPV: A Day of Imbalance',video:'assets/video/bppv-a-day-of-imbalance.mp4',poster:'assets/video/bppv-poster.jpg'},
- 2:{title:'Beneath the Sink',video:'assets/video/beneath-concept.mp4',poster:'assets/video/beneath-concept-poster.jpg'}
+ 1:{id:'beneath',title:'Beneath the Sink',video:'assets/video/beneath-concept.mp4',poster:'assets/video/beneath-concept-poster.jpg'},
+ 2:{id:'bppv',title:'BPPV: A Day of Imbalance',video:'assets/video/bppv-a-day-of-imbalance.mp4',poster:'assets/video/bppv-poster.jpg'}
 };
 const sinkGeometry={outer:{left:-1.541,right:1.541,bottom:8.198,top:9.760},inner:{left:-1.368889,right:1.368889,bottom:8.209,top:9.749}};
 let sinkReveal,sinkSideCurtain;
@@ -193,7 +193,7 @@ function startClimb() {
 function updateControls() {
  arrow.disabled=!loaded||!!climb||actorFloor>=5;arrow.hidden=actorFloor>=5;
  arrow.dataset.climbing=String(!!climb);arrow.setAttribute('aria-label',actorFloor<4?'Go up one floor to '+floorNames[actorFloor+1]:'Go up to the roof');
- hint.textContent=climb?'Climbing':actorFloor>=5?'At the top':'Follow the cat';hint.hidden=actorFloor>=5;
+ hint.textContent=climb?'Climbing':actorFloor>=5?'At the top':'Follow hotcat';hint.hidden=actorFloor>=5;
  $('#restart').hidden=actorFloor<5;
  $('#floor-caption').textContent=climb?floorNames[actorFloor]+' · Climbing':floorNames[actorFloor];
  root.dataset.floor=String(actorFloor);
@@ -328,14 +328,14 @@ window.addEventListener('resize',()=>resize());
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();loaded=false;$('#load-error').hidden=false;arrow.disabled=true;});
 async function launchSinkGame(){
  if(sinkLaunchPending||sinkScreen.querySelector('iframe')||windowStory.active)return;
- project2Mode='game';
+ sinkMode='game';
  const generation=mediaGeneration;
  sinkLaunchPending=true;
  const loading=$('#sink-loading');loading.hidden=false;loading.textContent='Preparing the game…';
  const ready=await(window.houseIsolationReady||Promise.resolve(window.crossOriginIsolated));
  if(generation!==mediaGeneration)return;
  sinkLaunchPending=false;
- if(!sinkOpen||sinkProject!==2)return;
+ if(!sinkOpen||windowProjects[sinkProject]?.id!=='beneath')return;
  if(!ready||!window.crossOriginIsolated){
   loading.textContent='The game could not start. Please try again.';
   const retry=document.createElement('button');retry.type='button';retry.textContent='Retry';
@@ -351,7 +351,7 @@ async function launchSinkGame(){
   const d=game.contentDocument;
   // Only the engine's successful end card leads to the portfolio; crashes retain Retry.
   if(d?.body?.dataset.cover!=='ended'||!d.querySelector('#ended')||d.querySelector('#ended').hidden||d.querySelector('#ended-why')?.hidden===false)return;
-  clearWindowMedia();loading.hidden=true;windowStory.end(2);
+  clearWindowMedia();loading.hidden=true;windowStory.end('beneath');
  };
  game.addEventListener('load',()=>{
   observer?.disconnect();
@@ -379,7 +379,7 @@ function launchWindowVideo(n){
  const loading=$('#sink-loading');loading.hidden=true;
  const video=document.createElement('video');
  video.id='project-video';video.controls=true;video.playsInline=true;video.preload='metadata';
- video.setAttribute('aria-label',windowProjects[n].title+(n===2?' — Concept video':''));
+ video.setAttribute('aria-label',windowProjects[n].title+(windowProjects[n].id==='beneath'?' — Concept video':''));
  video.poster=windowProjects[n].poster;video.src=windowProjects[n].video;
  sinkScreen.append(video);
  const play=()=>video.play().catch(()=>{
@@ -388,7 +388,7 @@ function launchWindowVideo(n){
   button.addEventListener('click',play);sinkScreen.append(button);
  });
  video.addEventListener('playing',()=>{sinkScreen.querySelector('.video-start')?.remove();});
- video.addEventListener('ended',()=>{if(sinkProject===n&&video.isConnected){clearWindowMedia();if(n===2)windowStory.conceptChoice();else windowStory.end(n);}});
+ video.addEventListener('ended',()=>{if(sinkProject===n&&video.isConnected){clearWindowMedia();if(windowProjects[n].id==='beneath')windowStory.conceptChoice();else windowStory.end(windowProjects[n].id);}});
  video.addEventListener('error',()=>{
   if(!video.isConnected||!video.hasAttribute('src'))return;
   video.hidden=true;loading.hidden=false;loading.textContent='The film could not load.';
@@ -402,7 +402,7 @@ function routeProject() {
  setMusicProjectOpen(!!n);
  if(windowProjects[n]){
   if(dialog.open)dialog.close();
-  if(sinkProject!==n){clearWindowMedia();project2Mode='concept';}
+  if(sinkProject!==n){clearWindowMedia();sinkMode='concept';}
   sinkOpen=true;sinkProject=n;wantedLevel=n;overview=false;
   $('.sink-caption span').textContent=windowProjects[n].title;
   sinkWindow.setAttribute('aria-label',windowProjects[n].title+', inside the window');
@@ -411,7 +411,7 @@ function routeProject() {
    sinkCut.value=1;sinkOffset.value=projectOffset(n);sinkReveal.position.y=sinkOffset.value;sinkReveal.visible=true;
    sinkCurtains.forEach(c=>c.visible=false);sinkSideCurtain=sinkCurtains.get(n);if(sinkSideCurtain)sinkSideCurtain.visible=true;
    sinkWindow.hidden=false;
-   if(n===2&&project2Mode==='game')launchSinkGame();else launchWindowVideo(n);
+   if(windowProjects[n].id==='beneath'&&sinkMode==='game')launchSinkGame();else launchWindowVideo(n);
    requestPaint();
   }
   return;
