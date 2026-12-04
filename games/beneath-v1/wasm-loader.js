@@ -495,18 +495,26 @@ async function swKilled() {
         // network directly)
         // A hard reload is not controlled by the active worker: ask it to claim the page (sw.js 'claim'), so the reload reads
         // the cached files instead of downloading the game again
-        if (!navigator.serviceWorker.controller) {
-          const active = registration.active;
+        // The portfolio already has a root worker for isolation. Its presence does
+        // not mean the game's data cache is ready: bind/prefetch sent there vanish.
+        const ownsGame = () => {
+          const controller=navigator.serviceWorker.controller;
+          return !!controller && new URL(controller.scriptURL).pathname===new URL('sw.js',registration.scope).pathname;
+        };
+        if (!ownsGame()) {
           await new Promise(resolve => {
-            navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true });
-            if (active) active.postMessage({ type: 'claim' });
-            setTimeout(resolve, active ? 2000 : 15000);
+            const started=performance.now();let poll;
+            const check=()=>{
+              if(ownsGame()||performance.now()-started>15000){clearTimeout(poll);resolve();return;}
+              registration.active?.postMessage({type:'claim'});
+              poll=setTimeout(check,100);
+            };check();
           });
-          if (active && navigator.serviceWorker.controller) console.log('PAGE SW_CLAIMED: the active worker took over this load (a hard reload)');
+          if(ownsGame())console.log('PAGE SW_CLAIMED: the game data worker controls this frame');
         }
         // the check failed while the worker registered: the card is up, nothing is prefetched
         if (loadsStopped) return;
-        if (navigator.serviceWorker.controller) {
+        if (ownsGame()) {
           cached = true;
           mark('sw');
           // The worker's 'mismatch' messages, listened for before this page binds its list and asks for its files (a message

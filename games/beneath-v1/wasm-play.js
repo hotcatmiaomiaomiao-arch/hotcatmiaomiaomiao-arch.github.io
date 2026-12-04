@@ -1128,8 +1128,14 @@ function siteStarted(tau) {
       else progress('Loading the level... ' + t.toFixed(0) + ' s', Math.max(eased, counted));
     }
   }, 250);
-  // A build that never sends the ready signal still gets the page back after two minutes
-  setTimeout(gameReady, 120000);
+  // Elapsed time cannot prove that the engine has drawn a frame. Slow downloads
+  // keep their cover; a stalled start offers Reload instead of an empty canvas.
+  const watchdog=setInterval(()=>{
+    if(ready||failed||coverState==='ended'){clearInterval(watchdog);return;}
+    const boot=window.ueBootDownload;
+    const lastProgress=Math.max(t0,boot?.at||0);
+    if(performance.now()-lastProgress>120000){clearInterval(watchdog);fail('The game took too long to start. Please reload to try again.');}
+  },5000);
 }
 // The pipeline hold (web.ReadyHoldPipelines, WasmPageBridge.cpp): the engine can keep the cover up after the ready signal while draws
 // are still skipped for pipelines that compile (r.WebGPU.AsyncPipelines). It announces the hold with 'UE_RUN HOLD <cap ms>'
@@ -1246,12 +1252,12 @@ const readySignal = (() => {
 // The game is ready (the engine's marker; with ue-ready=game, the game's signal): the last line, then the cover lifts (at once, or
 // on the player's click with ue-start=click), after the engine's pipeline hold when it announced one
 function gameReady() {
-  if (ready || failed) return;
+  if (ready || failed || coverState === 'ended') return;
   if (!readySignal.engine()) return;
   readyNow();
 }
 function readyNow() {
-  if (ready || failed) return;
+  if (ready || failed || coverState === 'ended') return;
   ready = true;
   coverTo('ready');
   if (siteTimer) clearInterval(siteTimer);
@@ -1336,9 +1342,9 @@ window.addEventListener('ue-first-canvas-frame', () => {
   if (liftWaiting) liftCover(true);
 });
 function liftCover(force) {
-  if (lifted || failed) return;
-  if (!canvasFrame && force !== true) {
-    if (!liftWaiting) { liftWaiting = true; setTimeout(() => liftCover(true), 3000); }
+  if (lifted || failed || coverState === 'ended') return;
+  if (!canvasFrame) {
+    if (!liftWaiting) { liftWaiting = true; setTimeout(() => {if(!canvasFrame&&!failed&&coverState!=='ended')fail('The game could not display its first frame. Please reload to try again.');}, 30000); }
     return;
   }
   if (ueShell.active && !ueShell.handedOff) { ueShell.handoff().then(() => liftCover(true)); return; }
@@ -1346,7 +1352,7 @@ function liftCover(force) {
   coverTo('lifted');
   cover.classList.remove('click');
   cover.classList.add('lifting');
-  setTimeout(() => { if (!failed) cover.hidden = true; }, 600);
+  setTimeout(() => { if (!failed && coverState !== 'ended') cover.hidden = true; }, 600);
   if (hintKeys.length) {
     hint.hidden = false;
     hint.classList.add('fresh');   // a few pulses so the player sees the keys

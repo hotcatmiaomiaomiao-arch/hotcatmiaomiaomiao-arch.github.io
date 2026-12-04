@@ -3,6 +3,7 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { DRACOLoader } from './vendor/DRACOLoader.js';
 import './dreamcore.js?v=blue-haze-5';
 import { setMusicProjectOpen } from './music.js?v=bgm-6';
+import { createWindowStory } from './window-story.js?v=1';
 
 const $ = selector => document.querySelector(selector);
 const clamp = (v, a=0, b=1) => Math.max(a,Math.min(b,v));
@@ -24,6 +25,8 @@ let sinkOpen=false;
 let sinkProject=0;
 let sinkLaunchPending=false;
 const sinkWindow=$('#sink-window'),sinkScreen=$('#sink-screen');
+let gameCleanup=()=>{},mediaGeneration=0;
+const windowStory=createWindowStory(sinkScreen,{close:leaveProject,replay:()=>{clearWindowMedia();launchSinkGame();}});
 const sinkCut={value:0};
 const sinkOffset={value:0};
 const windowProjects={1:{title:'BPPV: A Day of Imbalance',type:'video'},2:{title:'Beneath the Sink',type:'game'}};
@@ -320,12 +323,13 @@ document.addEventListener('visibilitychange',()=>{last=performance.now();if(!doc
 window.addEventListener('resize',()=>resize());
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();loaded=false;$('#load-error').hidden=false;arrow.disabled=true;});
 async function launchSinkGame(){
- if(sinkLaunchPending||sinkScreen.querySelector('iframe'))return;
+ if(sinkLaunchPending||sinkScreen.querySelector('iframe')||windowStory.active)return;
+ const generation=mediaGeneration;
  sinkLaunchPending=true;
  const loading=$('#sink-loading');loading.hidden=false;loading.textContent='Preparing the game…';
  const ready=await(window.houseIsolationReady||Promise.resolve(window.crossOriginIsolated));
  sinkLaunchPending=false;
- if(!sinkOpen||sinkProject!==2)return;
+ if(generation!==mediaGeneration||!sinkOpen||sinkProject!==2)return;
  if(!ready||!window.crossOriginIsolated){
   loading.textContent='The game could not start. Please try again.';
   const retry=document.createElement('button');retry.type='button';retry.textContent='Retry';
@@ -334,16 +338,38 @@ async function launchSinkGame(){
  }
  const game=document.createElement('iframe');game.title='Play Beneath the Sink';
  game.allow='autoplay; fullscreen; gamepad; cross-origin-isolated';
- game.src='games/beneath-v1/index.html?embedded=1&wasmearly=0&cover=2';
+ game.src='games/beneath-v1/index.html?embedded=1&wasmearly=0&cover=3';
+ let observer;
+ const onEnd=()=>{
+  if(!game.isConnected||windowStory.active)return;
+  const d=game.contentDocument;
+  // Only the engine's successful end card leads to the portfolio; crashes retain Retry.
+  if(d?.body?.dataset.cover!=='ended'||!d.querySelector('#ended')||d.querySelector('#ended').hidden||d.querySelector('#ended-why')?.hidden===false)return;
+  clearWindowMedia();loading.hidden=true;windowStory.end(2);
+ };
+ game.addEventListener('load',()=>{
+  observer?.disconnect();
+  if(!game.isConnected)return;
+  try{
+   const d=game.contentDocument;
+   if(!d?.querySelector('#canvas'))throw new Error('Game document unavailable');
+   observer=new MutationObserver(onEnd);observer.observe(d.body,{subtree:true,attributes:true,attributeFilter:['hidden','data-cover']});onEnd();
+  }catch(error){
+   console.warn(error);game.remove();loading.hidden=false;loading.textContent='The game could not load. ';
+   const retry=document.createElement('button');retry.textContent='Retry';retry.onclick=()=>{clearWindowMedia();launchSinkGame();};loading.append(retry);
+  }
+ });
+ gameCleanup=()=>{observer?.disconnect();try{const w=game.contentWindow;w.document.exitPointerLock?.();w.ueWorkers?.live?.forEach(worker=>worker.terminate());w.Module?.ueAudioContext?.close().catch(()=>{});}catch{}};
  sinkScreen.append(game);loading.hidden=true;$('#sink-close').focus();
 }
 function clearWindowMedia(){
+ mediaGeneration++;sinkLaunchPending=false;gameCleanup();gameCleanup=()=>{};windowStory.clear();
  const video=sinkScreen.querySelector('video');
  if(video){video.pause();video.removeAttribute('src');video.load();video.remove();}
  sinkScreen.querySelector('iframe')?.remove();sinkScreen.querySelector('.video-start')?.remove();
 }
 function launchWindowVideo(){
- if(sinkScreen.querySelector('video'))return;
+ if(sinkScreen.querySelector('video')||windowStory.active)return;
  const loading=$('#sink-loading');loading.hidden=true;
  const video=document.createElement('video');
  video.id='project-video';video.controls=true;video.playsInline=true;video.preload='metadata';
@@ -356,6 +382,7 @@ function launchWindowVideo(){
   button.addEventListener('click',play);sinkScreen.append(button);
  });
  video.addEventListener('playing',()=>{sinkScreen.querySelector('.video-start')?.remove();});
+ video.addEventListener('ended',()=>{if(sinkProject===1&&video.isConnected){clearWindowMedia();windowStory.end(1);}});
  video.addEventListener('error',()=>{
   if(!video.isConnected||!video.hasAttribute('src'))return;
   video.hidden=true;loading.hidden=false;loading.textContent='The film could not load.';
