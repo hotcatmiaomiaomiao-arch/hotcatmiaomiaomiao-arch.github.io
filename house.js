@@ -21,11 +21,15 @@ let elapsed=0, last=0, raf=0, width=1,height=1,worldHeight=7.8, cameraCenter=3.2
 let isDragging=false, dragY=0, dragLevel=0, dragged=0, hovered=null;
 let windowFocus=0, enteringProject=null;
 let sinkOpen=false;
+let sinkProject=0;
 let sinkLaunchPending=false;
 const sinkWindow=$('#sink-window'),sinkScreen=$('#sink-screen');
 const sinkCut={value:0};
+const sinkOffset={value:0};
+const windowProjects={1:{title:'BPPV: A Day of Imbalance',type:'video'},2:{title:'Beneath the Sink',type:'game'}};
 const sinkGeometry={outer:{left:-1.541,right:1.541,bottom:8.198,top:9.760},inner:{left:-1.368889,right:1.368889,bottom:8.209,top:9.749}};
 let sinkReveal,sinkSideCurtain;
+const sinkCurtains=new Map();
 let canopy,sun,shadowFrames=0;
 const canopyWind={value:0};
 const sway={x:0,y:0,targetX:0,targetY:0};
@@ -47,11 +51,12 @@ function projectedMaterial(map,kind='Static',info={}) {
    transformed.z+=cos(uTime*1.1+position.x*5.0+uPhase)*uAmp*.5*freeHem;
   `);
   shader.uniforms.uSinkCut=sinkCut;
+  shader.uniforms.uSinkOffset=sinkOffset;
   shader.vertexShader='varying vec2 vFacadeXY;\n'+shader.vertexShader;
   shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','vFacadeXY=(modelMatrix*vec4(transformed,1.0)).xy;\n#include <project_vertex>');
-  shader.fragmentShader='uniform float uSinkCut; varying vec2 vFacadeXY;\n'+shader.fragmentShader;
+  shader.fragmentShader='uniform float uSinkCut,uSinkOffset; varying vec2 vFacadeXY;\n'+shader.fragmentShader;
   shader.fragmentShader=shader.fragmentShader.replace('void main() {',`void main() {
-   if(uSinkCut>.5 && vFacadeXY.x>-1.541 && vFacadeXY.x<1.541 && vFacadeXY.y>8.198 && vFacadeXY.y<9.760) discard;
+   if(uSinkCut>.5 && vFacadeXY.x>-1.541 && vFacadeXY.x<1.541 && vFacadeXY.y>8.198+uSinkOffset && vFacadeXY.y<9.760+uSinkOffset) discard;
   `);
  };
  m.onBeforeCompile=deform;m.userData.deform=deform;
@@ -203,6 +208,8 @@ function focusHeight(level) {
 }
 function screenPoint(v) { const p=v.clone().project(camera);return {x:(p.x+1)*width/2,y:(1-p.y)*height/2}; }
 function sinkSpan(){return Math.max(2.5,4.15/(width/height));}
+function projectOffset(n){return (routes?.levels[n]||0)-(routes?.levels[2]||0);}
+function sinkCenter(n=sinkProject){return 9.08+projectOffset(n||2);}
 function setupSinkReveal(facadeMap){
  sinkReveal=new THREE.Group();sinkReveal.name='F02_Recessed_Game_Window';sinkReveal.visible=false;world.add(sinkReveal);
  const o=sinkGeometry.outer,i=sinkGeometry.inner,front=-.08,back=-.4;
@@ -221,8 +228,10 @@ function setupSinkReveal(facadeMap){
  quad('Left reveal',[[o.left,o.bottom,front],[o.left,o.top,front],[i.left,i.top,back],[i.left,i.bottom,back]],'#aaa79d');
  quad('Right reveal',[[o.right,o.top,front],[o.right,o.bottom,front],[i.right,i.bottom,back],[i.right,i.top,back]],'#77746b');
  quad('Bottom reveal',[[o.right,o.bottom,front],[o.left,o.bottom,front],[i.left,i.bottom,back],[i.right,i.bottom,back]],'#e7dfca');
- const curtain=moving.find(o=>o.name==='WEB_Curtain_F02_Curtain_2');
- if(curtain){sinkSideCurtain=new THREE.Mesh(curtain.geometry,curtain.material);sinkSideCurtain.position.copy(curtain.position);sinkSideCurtain.position.x+=2.085;sinkSideCurtain.visible=false;world.add(sinkSideCurtain);}
+ for(const n of [1,2]){
+  const curtain=moving.find(o=>o.name===`WEB_Curtain_F0${n}_Curtain_2`);
+  if(curtain){const side=new THREE.Mesh(curtain.geometry,curtain.material);side.position.copy(curtain.position);side.position.x+=2.085;side.visible=false;world.add(side);sinkCurtains.set(n,side);}
+ }
 }
 function desiredSpan() {const aspect=width/height;return overview?Math.max(22,10.8/aspect):(width<600?6.8:8)/aspect;}
 function updateCamera(dt) {
@@ -230,9 +239,10 @@ function updateCamera(dt) {
  const focus=!overview&&!climb&&wantedLevel>=.8&&wantedLevel<4.5?1:0;
  windowFocus=mix(windowFocus,focus,reduceMotion.matches?1:1-Math.exp(-2.4*dt));
  const entry=enteringProject?smooth(enteringProject.time/.8):0;
- const sinkEntry=sinkOpen?1:enteringProject?.hash==='#project-2'?entry:0;
+ const entryProject=Number(enteringProject?.hash.slice(-1)||0);
+ const sinkEntry=sinkOpen?1:windowProjects[entryProject]?entry:0;
  worldHeight=mix(worldHeight,mix(desiredSpan()*(1-entry*.16),sinkSpan(),sinkEntry),d);
- cameraCenter=mix(cameraCenter,mix(overview?9.9:focusHeight(viewLevel),9.08,sinkEntry),d);
+ cameraCenter=mix(cameraCenter,mix(overview?9.9:focusHeight(viewLevel),sinkCenter(sinkOpen?sinkProject:entryProject),sinkEntry),d);
  cameraX=mix(cameraX,mix(overview?1.28:width<600?(climb?2.45:1.9):1.28-windowFocus*.32-entry*.5,0,sinkEntry),d);
  const active=!paused&&!reduceMotion.matches&&!enteringProject&&!sinkOpen;
  sway.x=mix(sway.x,active?sway.targetX:0,d);sway.y=mix(sway.y,active?sway.targetY:0,d);
@@ -287,7 +297,7 @@ function paint(now) {
  }
  updateCamera(dt);animateEnvironment(dt);layoutTargets();layoutSink();renderer.render(world,camera);
  const still=paused||reduceMotion.matches;
- if(!document.hidden&&!dialog.open&&(sinkOpen?(Math.abs(cameraCenter-9.08)>.001||Math.abs(cameraX)>.001||Math.abs(worldHeight-sinkSpan())>.001):(enteringProject||climb||!still||Math.abs(viewLevel-wantedLevel)>.001||Math.abs(cameraCenter-(overview?9.9:focusHeight(viewLevel)))>.001||Math.abs(worldHeight-desiredSpan())>.001||Math.abs(sway.x-(still?0:sway.targetX))>.001||Math.abs(sway.y-(still?0:sway.targetY))>.001)))requestPaint();
+ if(!document.hidden&&!dialog.open&&(sinkOpen?(Math.abs(cameraCenter-sinkCenter())>.001||Math.abs(cameraX)>.001||Math.abs(worldHeight-sinkSpan())>.001):(enteringProject||climb||!still||Math.abs(viewLevel-wantedLevel)>.001||Math.abs(cameraCenter-(overview?9.9:focusHeight(viewLevel)))>.001||Math.abs(worldHeight-desiredSpan())>.001||Math.abs(sway.x-(still?0:sway.targetX))>.001||Math.abs(sway.y-(still?0:sway.targetY))>.001)))requestPaint();
 }
 
 arrow.addEventListener('click',startClimb);$('#restart').addEventListener('click',reset);$('#retry').addEventListener('click',()=>location.reload());
@@ -304,7 +314,7 @@ root.addEventListener('pointermove',e=>{
 window.addEventListener('pointerup',()=>{isDragging=false;});
 root.addEventListener('pointerleave',()=>{hovered=null;isDragging=false;sway.targetX=sway.targetY=0;requestPaint();});
 root.addEventListener('click',e=>{if(dragged>8){e.preventDefault();e.stopPropagation();dragged=0;}},true);
-window.addEventListener('keydown',e=>{if(sinkOpen){if(e.key==='Escape')leaveProject();return;}if(dialog.open||e.target.closest('button,a,input'))return;if(e.key==='ArrowUp'){e.preventDefault();startClimb();}else if(e.key==='Home'){e.preventDefault();reset();}});
+window.addEventListener('keydown',e=>{if(sinkOpen){if(e.key==='Escape'&&!document.fullscreenElement)leaveProject();return;}if(dialog.open||e.target.closest('button,a,input'))return;if(e.key==='ArrowUp'){e.preventDefault();startClimb();}else if(e.key==='Home'){e.preventDefault();reset();}});
 reduceMotion.addEventListener('change',()=>{if(climb&&reduceMotion.matches){applyPose(climb.route.keys.at(-1));actorFloor=climb.route.to;wantedLevel=actorFloor;climb=null;updateControls();}requestPaint();});
 document.addEventListener('visibilitychange',()=>{last=performance.now();if(!document.hidden)requestPaint();});
 window.addEventListener('resize',()=>resize());
@@ -315,7 +325,7 @@ async function launchSinkGame(){
  const loading=$('#sink-loading');loading.hidden=false;loading.textContent='Preparing the game…';
  const ready=await(window.houseIsolationReady||Promise.resolve(window.crossOriginIsolated));
  sinkLaunchPending=false;
- if(!sinkOpen)return;
+ if(!sinkOpen||sinkProject!==2)return;
  if(!ready||!window.crossOriginIsolated){
   loading.textContent='The game could not start. Please try again.';
   const retry=document.createElement('button');retry.type='button';retry.textContent='Retry';
@@ -327,31 +337,63 @@ async function launchSinkGame(){
  game.src='games/beneath-v1/index.html?embedded=1&wasmearly=0&cover=2';
  sinkScreen.append(game);loading.hidden=true;$('#sink-close').focus();
 }
+function clearWindowMedia(){
+ const video=sinkScreen.querySelector('video');
+ if(video){video.pause();video.removeAttribute('src');video.load();video.remove();}
+ sinkScreen.querySelector('iframe')?.remove();sinkScreen.querySelector('.video-start')?.remove();
+}
+function launchWindowVideo(){
+ if(sinkScreen.querySelector('video'))return;
+ const loading=$('#sink-loading');loading.hidden=true;
+ const video=document.createElement('video');
+ video.id='project-video';video.controls=true;video.playsInline=true;video.preload='metadata';
+ video.setAttribute('aria-label',windowProjects[1].title);
+ video.poster='assets/video/bppv-poster.jpg';video.src='assets/video/bppv-a-day-of-imbalance.mp4';
+ sinkScreen.append(video);
+ const play=()=>video.play().catch(()=>{
+  if(!video.isConnected||sinkScreen.querySelector('.video-start'))return;
+  const button=document.createElement('button');button.className='video-start';button.type='button';button.textContent='Play film';
+  button.addEventListener('click',play);sinkScreen.append(button);
+ });
+ video.addEventListener('playing',()=>{sinkScreen.querySelector('.video-start')?.remove();});
+ video.addEventListener('error',()=>{
+  if(!video.isConnected||!video.hasAttribute('src'))return;
+  video.hidden=true;loading.hidden=false;loading.textContent='The film could not load.';
+  const retry=document.createElement('button');retry.type='button';retry.textContent='Retry';
+  retry.addEventListener('click',()=>{loading.hidden=true;video.hidden=false;video.load();play();});loading.append(retry);
+ });
+ play();$('#sink-close').focus({preventScroll:true});
+}
 function routeProject() {
  const n=Number(location.hash.match(/^#project-([1-4])$/)?.[1]||0);
  setMusicProjectOpen(!!n);
- if(n===2){
+ if(windowProjects[n]){
   if(dialog.open)dialog.close();
-  sinkOpen=true;wantedLevel=2;overview=false;
+  if(sinkProject!==n)clearWindowMedia();
+  sinkOpen=true;sinkProject=n;wantedLevel=n;overview=false;
+  $('.sink-caption span').textContent=windowProjects[n].title;
+  sinkWindow.setAttribute('aria-label',windowProjects[n].title+', inside the window');
   document.body.classList.add('sink-open');
   if(loaded){
-   sinkCut.value=1;sinkReveal.visible=true;if(sinkSideCurtain)sinkSideCurtain.visible=true;
+   sinkCut.value=1;sinkOffset.value=projectOffset(n);sinkReveal.position.y=sinkOffset.value;sinkReveal.visible=true;
+   sinkCurtains.forEach(c=>c.visible=false);sinkSideCurtain=sinkCurtains.get(n);if(sinkSideCurtain)sinkSideCurtain.visible=true;
    sinkWindow.hidden=false;
-   launchSinkGame();
+   if(windowProjects[n].type==='video')launchWindowVideo();else launchSinkGame();
    requestPaint();
   }
   return;
  }
- if(sinkOpen){sinkOpen=false;sinkCut.value=0;if(sinkReveal)sinkReveal.visible=false;if(sinkSideCurtain)sinkSideCurtain.visible=false;sinkWindow.hidden=true;sinkScreen.querySelector('iframe')?.remove();document.body.classList.remove('sink-open');wantedLevel=2;requestPaint();links[1].focus({preventScroll:true});}
+ if(sinkOpen){const previous=sinkProject;sinkOpen=false;sinkProject=0;sinkCut.value=0;if(sinkReveal)sinkReveal.visible=false;if(sinkSideCurtain)sinkSideCurtain.visible=false;sinkWindow.hidden=true;clearWindowMedia();document.body.classList.remove('sink-open');wantedLevel=previous;requestPaint();links[previous-1].focus({preventScroll:true});}
  if(n){$('#project-title').textContent='Project '+String(n).padStart(2,'0');if(!dialog.open){dialog.showModal();if(!reduceMotion.matches)dialog.animate([{opacity:0,transform:'translateY(18px)'},{opacity:1,transform:'translateY(0)'}],{duration:350,easing:'ease-out'});}}
  else if(dialog.open){dialog.close();requestPaint();}
 }
 function layoutSink(){
  if(!sinkOpen)return;
  const i=sinkGeometry.inner;
- const a=screenPoint(new THREE.Vector3(i.left,i.top,-.4)),b=screenPoint(new THREE.Vector3(i.right,i.bottom,-.4));
+ const offset=sinkOffset.value;
+ const a=screenPoint(new THREE.Vector3(i.left,i.top+offset,-.4)),b=screenPoint(new THREE.Vector3(i.right,i.bottom+offset,-.4));
  Object.assign(sinkScreen.style,{left:a.x+'px',top:a.y+'px',width:(b.x-a.x)+'px',height:(b.y-a.y)+'px'});
- const sillLeft=screenPoint(new THREE.Vector3(-2.65,8.10,0)),sillRight=screenPoint(new THREE.Vector3(2.65,8.10,0));
+ const sillLeft=screenPoint(new THREE.Vector3(-2.65,8.10+offset,0)),sillRight=screenPoint(new THREE.Vector3(2.65,8.10+offset,0));
  const labelLeft=Math.max(16,sillLeft.x),labelRight=Math.min(width-16,sillRight.x);
  Object.assign($('.sink-caption').style,{left:labelLeft+'px',top:(sillLeft.y-11)+'px',width:(labelRight-labelLeft)+'px'});
 }
