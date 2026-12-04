@@ -21,6 +21,7 @@ let elapsed=0, last=0, raf=0, width=1,height=1,worldHeight=7.8, cameraCenter=3.2
 let isDragging=false, dragY=0, dragLevel=0, dragged=0, hovered=null;
 let windowFocus=0, enteringProject=null;
 let sinkOpen=false;
+let sinkLaunchPending=false;
 const sinkWindow=$('#sink-window'),sinkScreen=$('#sink-screen');
 const sinkCut={value:0};
 const sinkGeometry={outer:{left:-1.541,right:1.541,bottom:8.198,top:9.760},inner:{left:-1.368889,right:1.368889,bottom:8.209,top:9.749}};
@@ -308,6 +309,24 @@ reduceMotion.addEventListener('change',()=>{if(climb&&reduceMotion.matches){appl
 document.addEventListener('visibilitychange',()=>{last=performance.now();if(!document.hidden)requestPaint();});
 window.addEventListener('resize',()=>resize());
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();loaded=false;$('#load-error').hidden=false;arrow.disabled=true;});
+async function launchSinkGame(){
+ if(sinkLaunchPending||sinkScreen.querySelector('iframe'))return;
+ sinkLaunchPending=true;
+ const loading=$('#sink-loading');loading.hidden=false;loading.textContent='Preparing the game…';
+ const ready=await(window.houseIsolationReady||Promise.resolve(window.crossOriginIsolated));
+ sinkLaunchPending=false;
+ if(!sinkOpen)return;
+ if(!ready||!window.crossOriginIsolated){
+  loading.textContent='The game could not start. Please try again.';
+  const retry=document.createElement('button');retry.type='button';retry.textContent='Retry';
+  retry.addEventListener('click',()=>window.retryHouseIsolation?.());loading.append(retry);
+  return;
+ }
+ const game=document.createElement('iframe');game.title='Play Beneath the Sink';
+ game.allow='autoplay; fullscreen; gamepad; cross-origin-isolated';
+ game.src='games/beneath-v1/index.html?embedded=1&wasmearly=0&cover=2';
+ sinkScreen.append(game);loading.hidden=true;$('#sink-close').focus();
+}
 function routeProject() {
  const n=Number(location.hash.match(/^#project-([1-4])$/)?.[1]||0);
  setMusicProjectOpen(!!n);
@@ -318,12 +337,7 @@ function routeProject() {
   if(loaded){
    sinkCut.value=1;sinkReveal.visible=true;if(sinkSideCurtain)sinkSideCurtain.visible=true;
    sinkWindow.hidden=false;
-   if(!sinkScreen.querySelector('iframe')){
-    const game=document.createElement('iframe');game.title='Play Beneath the Sink';
-    game.allow='autoplay; fullscreen; gamepad; cross-origin-isolated';
-    game.src='games/beneath-v1/index.html?embedded=1&wasmearly=0&cover=2';
-    sinkScreen.append(game);$('#sink-close').focus();
-   }
+   launchSinkGame();
    requestPaint();
   }
   return;
