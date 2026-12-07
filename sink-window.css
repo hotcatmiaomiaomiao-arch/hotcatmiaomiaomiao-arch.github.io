@@ -70,3 +70,14 @@ body.sink-open #scene { pointer-events:none; }
 @font-face{font-family:'BlurWeb-LightW03-Regular';src:url('assets/fonts/blurweb-light-w03-regular.ttf') format('truetype');font-weight:400;font-display:swap}
 @font-face{font-family:'Space Grotesk';src:url('assets/fonts/space-grotesk.ttf') format('truetype');font-weight:300 700;font-display:swap}
 .about-bppv .about-section-heading{font-family:'Space Grotesk',sans-serif}
+#film-picker{display:flex;align-items:center;gap:2px}#film-picker[hidden]{display:none}
+.collection-about{overflow:auto;background:radial-gradient(ellipse at 100% 0%,#93b9e8a6,transparent 60%),linear-gradient(135deg,#315a8c,#244677 60%,#426d9e);color:#eef6ff;font-family:Arial,sans-serif;box-shadow:inset 0 0 3cqw #bbdcff38}
+.collection-about::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(125deg,transparent 66%,#d5edff24 69%,#d5edff08 76%,transparent 80%),radial-gradient(ellipse at 95% 90%,#c4e7ff38,transparent 50%);filter:blur(12px)}
+.collection-copy{position:relative;padding:3.2cqw 4.8cqw;box-sizing:border-box;min-height:100%}
+.collection-category{font:400 clamp(12px,1.25cqw,18px)/1.4 Arial,sans-serif;letter-spacing:.09em;color:#d0e4fc;margin:0 0 .9cqw}
+.collection-about h1{font:400 clamp(24px,3.5cqw,50px)/1.15 UglyHandwriting,cursive;margin:0 0 1.3cqw;color:#f0f8ff;text-shadow:0 0 16px #d2eaff66}
+.collection-subtitle{font-size:clamp(14px,1.65cqw,24px);line-height:1.4;color:#e0edff;margin:0 0 1.6cqw}
+.collection-description{font:400 clamp(14px,1.55cqw,22px)/1.5 Arial,sans-serif;margin:0 0 1.3cqw}
+.collection-tools{font:400 clamp(13px,1.35cqw,20px)/1.5 Arial,sans-serif;margin:1.8cqw 0;color:#d7e8fc}
+.collection-about .collection-replay{font:400 clamp(16px,1.7cqw,24px)/1.25 UglyHandwriting,cursive;padding:.3em .8em;color:#eef7ff;border-color:#c4e1ff99;background:#c6e3ff1f;box-shadow:inset 0 0 12px #d2eaff16}
+@media(min-width:851px){.sink-caption.is-collection{gap:8px}.sink-caption.is-collection nav{margin-left:auto}.sink-caption.is-collection button{font-size:clamp(13px,1.1vw,18px);padding:4px 7px}.sink-caption.is-collection .sink-title{font-size:clamp(14px,1.25vw,19px)}}

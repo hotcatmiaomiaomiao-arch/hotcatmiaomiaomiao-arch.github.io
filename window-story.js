@@ -36,6 +36,19 @@ export function createWindowStory(screen,{close}){
   </div>`;
   card.focus({preventScroll:true});
  }
+ function filmAbout(film,replay){
+  const card=mount('collection-about');mode='film-about';card.tabIndex=0;
+  card.setAttribute('aria-label','About '+film.title);
+  const content=document.createElement('div');content.className='collection-copy';
+  const category=document.createElement('p');category.className='collection-category';category.textContent=film.category;
+  const title=document.createElement('h1');title.textContent=film.title;
+  const subtitle=document.createElement('p');subtitle.className='collection-subtitle';subtitle.textContent=film.subtitle;
+  content.append(category,title,subtitle);
+  film.paragraphs.forEach(text=>{const p=document.createElement('p');p.className='collection-description';p.textContent=text;content.append(p);});
+  const tools=document.createElement('p');tools.className='collection-tools';tools.textContent='Tools: '+film.tools;
+  const again=button('Watch again',replay,'collection-replay');
+  content.append(tools,again);card.append(content);card.focus({preventScroll:true});
+ }
  function show(n){
   project=n;index=0;const gallery=mount('story-gallery');mode='pages';
   const stage=document.createElement('button');stage.type='button';stage.className='story-page';
@@ -63,5 +76,5 @@ export function createWindowStory(screen,{close}){
   }
   paint(0);stage.focus({preventScroll:true});
  }
- return {about,show,clear,get active(){return !!panel;},get mode(){return mode;}};
+ return {about,filmAbout,show,clear,get active(){return !!panel;},get mode(){return mode;}};
 }

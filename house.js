@@ -3,7 +3,8 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { DRACOLoader } from './vendor/DRACOLoader.js';
 import './dreamcore.js?v=blue-haze-5';
 import { setMusicProjectOpen } from './music.js?v=bgm-6';
-import { createWindowStory } from './window-story.js?v=5';
+import { createWindowStory } from './window-story.js?v=6';
+import { collectionFilms } from './film-collection.js?v=1';
 
 const $ = selector => document.querySelector(selector);
 const clamp = (v, a=0, b=1) => Math.max(a,Math.min(b,v));
@@ -26,6 +27,7 @@ let sinkProject=0;
 let sinkLaunchPending=false;
 let sinkMode='concept';
 let videoBookmark=0;
+let selectedFilm=0;
 const sinkWindow=$('#sink-window'),sinkScreen=$('#sink-screen');
 let gameCleanup=()=>{},mediaGeneration=0;
 const windowStory=createWindowStory(sinkScreen,{close:leaveProject});
@@ -33,7 +35,8 @@ const sinkCut={value:0};
 const sinkOffset={value:0};
 const windowProjects={
  1:{id:'beneath',title:'Beneath the Sink',video:'assets/video/beneath-concept.mp4',poster:'assets/video/beneath-concept-poster.jpg'},
- 2:{id:'bppv',title:'BPPV: A Day of Imbalance',video:'assets/video/bppv-a-day-of-imbalance.mp4',poster:'assets/video/bppv-poster.jpg'}
+ 2:{id:'bppv',title:'BPPV: A Day of Imbalance',video:'assets/video/bppv-a-day-of-imbalance.mp4',poster:'assets/video/bppv-poster.jpg'},
+ 4:{id:'collection',title:'Animation Collection'}
 };
 const sinkGeometry={outer:{left:-1.541,right:1.541,bottom:8.198,top:9.760},inner:{left:-1.368889,right:1.368889,bottom:8.209,top:9.749}};
 let sinkReveal,sinkSideCurtain;
@@ -236,7 +239,7 @@ function setupSinkReveal(facadeMap){
  quad('Left reveal',[[o.left,o.bottom,front],[o.left,o.top,front],[i.left,i.top,back],[i.left,i.bottom,back]],'#aaa79d');
  quad('Right reveal',[[o.right,o.top,front],[o.right,o.bottom,front],[i.right,i.bottom,back],[i.right,i.top,back]],'#77746b');
  quad('Bottom reveal',[[o.right,o.bottom,front],[o.left,o.bottom,front],[i.left,i.bottom,back],[i.right,i.bottom,back]],'#e7dfca');
- for(const n of [1,2]){
+ for(const n of [1,2,4]){
   const curtain=moving.find(o=>o.name===`WEB_Curtain_F0${n}_Curtain_2`);
   if(curtain){const side=new THREE.Mesh(curtain.geometry,curtain.material);side.position.copy(curtain.position);side.position.x+=2.085;side.visible=false;world.add(side);sinkCurtains.set(n,side);}
  }
@@ -370,8 +373,10 @@ function launchWindowVideo(n){
  const loading=$('#sink-loading');loading.hidden=true;
  const video=document.createElement('video');
  video.id='project-video';video.controls=true;video.playsInline=true;video.preload='metadata';
- video.setAttribute('aria-label',windowProjects[n].title+(windowProjects[n].id==='beneath'?' — Concept video':''));
- video.poster=windowProjects[n].poster;video.src=windowProjects[n].video;
+ const isCollection=windowProjects[n].id==='collection';
+ const film=isCollection?collectionFilms[selectedFilm]:windowProjects[n];
+ video.setAttribute('aria-label',film.title+(windowProjects[n].id==='beneath'?' — Concept video':''));
+ video.poster=film.poster;video.src=film.video;
  sinkScreen.append(video);
  const play=()=>video.play().catch(()=>{
   if(!video.isConnected||sinkScreen.querySelector('.video-start'))return;
@@ -380,6 +385,10 @@ function launchWindowVideo(n){
  });
  video.addEventListener('playing',()=>{sinkScreen.querySelector('.video-start')?.remove();});
  video.addEventListener('loadedmetadata',()=>{if(videoBookmark>0&&videoBookmark<video.duration-.5)video.currentTime=videoBookmark;},{once:true});
+ if(isCollection)video.addEventListener('ended',()=>{
+  if(!video.isConnected||sinkProject!==4)return;
+  clearWindowMedia();videoBookmark=0;sinkMode='about';showWindowSection();
+ });
  video.addEventListener('error',()=>{
   if(!video.isConnected||!video.hasAttribute('src'))return;
   video.hidden=true;loading.hidden=false;loading.textContent='The film could not load.';
@@ -390,9 +399,17 @@ function launchWindowVideo(n){
 }
 function updateSectionNavigation(){
  const beneath=windowProjects[sinkProject]?.id==='beneath';
+ const collection=windowProjects[sinkProject]?.id==='collection';
+ $('#film-picker').hidden=!collection;
+ $('.sink-caption').classList.toggle('is-collection',collection);
+ if(collection){
+  $('.sink-title').textContent=collectionFilms[selectedFilm].category;
+  sinkWindow.setAttribute('aria-label',collectionFilms[selectedFilm].title+', inside the window');
+  document.querySelectorAll('[data-film]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.film)===selectedFilm)));
+ }
  document.querySelectorAll('[data-section]').forEach(button=>{
   const section=button.dataset.section;
-  button.hidden=!beneath&&section==='game';
+  button.hidden=(!beneath&&section==='game')||(collection&&section==='portfolio');
   button.setAttribute('aria-pressed',String(section===sinkMode));
   if(section==='concept')button.textContent=beneath?'Concept video':'Film';
  });
@@ -401,7 +418,8 @@ function showWindowSection(){
  updateSectionNavigation();
  if(sinkScreen.querySelector('video,iframe')||windowStory.active||sinkLaunchPending)return;
  $('#sink-loading').hidden=true;
- if(sinkMode==='about')windowStory.about(windowProjects[sinkProject].id);
+ if(sinkMode==='about'&&sinkProject===4)windowStory.filmAbout(collectionFilms[selectedFilm],()=>{clearWindowMedia();videoBookmark=0;sinkMode='concept';showWindowSection();});
+ else if(sinkMode==='about')windowStory.about(windowProjects[sinkProject].id);
  else if(sinkMode==='portfolio')windowStory.show(windowProjects[sinkProject].id);
  else if(sinkMode==='game')launchSinkGame();
  else launchWindowVideo(sinkProject);
@@ -411,12 +429,22 @@ document.querySelectorAll('[data-section]').forEach(button=>button.addEventListe
  const video=sinkScreen.querySelector('video');if(video)videoBookmark=video.ended?0:video.currentTime;
  clearWindowMedia();sinkMode=button.dataset.section;showWindowSection();
 }));
+collectionFilms.forEach((film,index)=>{
+ const button=document.createElement('button');button.type='button';button.dataset.film=index;
+ button.textContent=film.title;button.setAttribute('aria-label',film.category+': '+film.title);
+ button.addEventListener('click',()=>{
+  if(sinkProject!==4)return;
+  if(selectedFilm===index&&sinkMode==='concept')return;
+  clearWindowMedia();selectedFilm=index;videoBookmark=0;sinkMode='concept';showWindowSection();
+ });
+ $('#film-picker').append(button);
+});
 function routeProject() {
  const n=Number(location.hash.match(/^#project-([1-4])$/)?.[1]||0);
  setMusicProjectOpen(!!n);
  if(windowProjects[n]){
   if(dialog.open)dialog.close();
-  if(sinkProject!==n){clearWindowMedia();sinkMode='concept';videoBookmark=0;}
+  if(sinkProject!==n){clearWindowMedia();sinkMode='concept';videoBookmark=0;if(n===4)selectedFilm=0;}
   sinkOpen=true;sinkProject=n;wantedLevel=n;overview=false;
   $('.sink-caption span').textContent=windowProjects[n].title;
   sinkWindow.setAttribute('aria-label',windowProjects[n].title+', inside the window');
