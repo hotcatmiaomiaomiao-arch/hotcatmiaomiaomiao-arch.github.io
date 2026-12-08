@@ -91,3 +91,5 @@ body.sink-open #scene { pointer-events:none; }
 .about-nostos .about-section-heading{color:#333;font-family:'Space Grotesk',Arial,sans-serif}
 .about-nostos .about-description{max-width:none}
 .about-nostos .about-keywords{color:#444}
+#nostos-game{display:inline-block;flex-shrink:0;padding:4px 10px;border-left:1px solid #617d9480;color:#17334b;background:#cfdfeb38;font:400 clamp(14px,1.25vw,20px)/1.25 UglyHandwriting,cursive;text-shadow:0 1px 2px #e7f6ff;text-decoration:none}
+#nostos-game:hover{background:#e3f0f5c4}#nostos-game:focus-visible{outline:2px solid #153d5c;outline-offset:-2px}

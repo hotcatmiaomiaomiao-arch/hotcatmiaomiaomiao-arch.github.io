@@ -277,6 +277,7 @@ function layoutTargets() {
  $('#intro').style.opacity=overview?'0':String(1-smooth(viewLevel/.7));
  document.querySelectorAll('[data-floor]').forEach(b=>b.setAttribute('aria-current',String(Math.round(viewLevel)===Number(b.dataset.floor))));
  if(!climb)$('#floor-caption').textContent=overview?'Overview':floorNames[Math.round(viewLevel)];
+ $('#roof-works').hidden=sinkOpen||overview||!!climb||viewLevel<4.85;
 }
 function animateEnvironment(dt) {
  const active=!paused&&!reduceMotion.matches&&!sinkOpen;if(active)elapsed+=dt;
@@ -399,6 +400,9 @@ function launchWindowVideo(n){
  play();$('#sink-close').focus({preventScroll:true});
 }
 function updateSectionNavigation(){
+ let external=$('#nostos-game');
+ if(!external){external=document.createElement('a');external.id='nostos-game';external.href='https://voluble-squirrel-561878.netlify.app/';external.target='_blank';external.rel='noopener noreferrer';external.textContent='Play game ↗';$('[data-section="portfolio"]').before(external);}
+ external.hidden=sinkProject!==3;
  const beneath=windowProjects[sinkProject]?.id==='beneath';
  const collection=windowProjects[sinkProject]?.id==='collection';
  $('#film-picker').hidden=!collection;
