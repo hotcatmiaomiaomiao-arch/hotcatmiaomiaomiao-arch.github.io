@@ -15,11 +15,11 @@
     url.searchParams.delete(reloadKey);
     if(url.href!==location.href)history.replaceState(history.state,'',url);
     // A healthy page can start immediately while its worker checks for updates.
-    navigator.serviceWorker?.register('./house-worker.js?v=2',{updateViaCache:'none'}).catch(error=>console.warn('Page worker update unavailable',error));
+    navigator.serviceWorker?.register('./house-worker.js?v=3',{updateViaCache:'none'}).catch(error=>console.warn('Page worker update unavailable',error));
     return true;
    }
    if(!('serviceWorker' in navigator)||!window.isSecureContext)return false;
-   const workerURL=new URL('./house-worker.js?v=2',location.href).href;
+   const workerURL=new URL('./house-worker.js?v=3',location.href).href;
    const registration=await timeout(navigator.serviceWorker.register(workerURL,{updateViaCache:'none'}),15000);
    // register() may still expose the previous active worker during an update.
    // Wait specifically for the requested version, which understands HOUSE_CLAIM.

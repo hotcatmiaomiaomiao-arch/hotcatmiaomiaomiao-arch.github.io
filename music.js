@@ -2,7 +2,7 @@ const button = document.querySelector('#sound');
 const audio = document.createElement('audio');
 audio.id = 'background-music';
 audio.src = 'assets/audio/dreamcore-apartment.mp3';
-audio.preload = 'metadata';
+audio.preload = 'none';
 audio.loop = true;
 audio.volume = 0.35;
 document.body.append(audio);

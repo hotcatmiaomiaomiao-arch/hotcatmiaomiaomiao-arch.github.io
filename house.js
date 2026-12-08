@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { DRACOLoader } from './vendor/DRACOLoader.js';
 import './dreamcore.js?v=blue-haze-5';
-import { setMusicProjectOpen } from './music.js?v=bgm-6';
+import { setMusicProjectOpen } from './music.js?v=bgm-7';
 import { createWindowStory } from './window-story.js?v=6';
 import { collectionFilms } from './film-collection.js?v=1';
 
@@ -311,7 +311,7 @@ function paint(now) {
  if(!document.hidden&&!dialog.open&&(sinkOpen?(Math.abs(cameraCenter-sinkCenter())>.001||Math.abs(cameraX)>.001||Math.abs(worldHeight-sinkSpan())>.001):(enteringProject||climb||!still||Math.abs(viewLevel-wantedLevel)>.001||Math.abs(cameraCenter-(overview?9.9:focusHeight(viewLevel)))>.001||Math.abs(worldHeight-desiredSpan())>.001||Math.abs(sway.x-(still?0:sway.targetX))>.001||Math.abs(sway.y-(still?0:sway.targetY))>.001)))requestPaint();
 }
 
-arrow.addEventListener('click',startClimb);$('#restart').addEventListener('click',reset);$('#retry').addEventListener('click',()=>location.reload());
+arrow.addEventListener('click',startClimb);$('#restart').addEventListener('click',reset);
 $('#overview').addEventListener('click',()=>{overview=!overview;$('#overview').setAttribute('aria-pressed',String(overview));requestPaint();});
 $('#motion').addEventListener('click',()=>{paused=!paused;$('#motion').setAttribute('aria-pressed',String(paused));$('#motion').textContent=paused?'Resume motion':'Pause motion';requestPaint();});
 document.querySelectorAll('[data-floor]').forEach(b=>b.addEventListener('click',()=>{if(climb)return;overview=false;$('#overview').setAttribute('aria-pressed','false');wantedLevel=Number(b.dataset.floor);requestPaint();}));
