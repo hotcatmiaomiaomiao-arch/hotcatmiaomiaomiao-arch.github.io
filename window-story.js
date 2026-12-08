@@ -1,7 +1,7 @@
 // Shared end cards and the owner's portfolio pages, inside the existing window.
 export function createWindowStory(screen,{close}){
  let panel=null,project=0,index=0,mode='',turn=0;
- const pages=n=>Array.from({length:5},(_,i)=>`assets/portfolio/${n==='bppv'?'bppv':'beneath'}-${i+1}.jpg`);
+ const pages=n=>Array.from({length:n==='nostos'?6:5},(_,i)=>`assets/portfolio/${n==='nostos'?'nostos':n==='bppv'?'bppv':'beneath'}-${i+1}.jpg`);
  function clear(){turn++;panel?.remove();panel=null;mode='';}
  function button(text,action,className=''){
   const b=document.createElement('button');b.type='button';b.textContent=text;b.className=className;b.addEventListener('click',action);return b;
@@ -10,6 +10,14 @@ export function createWindowStory(screen,{close}){
   clear();panel=document.createElement('section');panel.className='window-story '+className;screen.append(panel);return panel;
  }
  function about(n){
+  if(n==='nostos'){
+   const card=mount('project-about about-nostos');mode='about';card.tabIndex=0;card.setAttribute('aria-label','About ΝΟΣΤΟΣ');
+   card.innerHTML=`<div class="about-content"><h1>ΝΟΣΤΟΣ</h1><h2 class="about-section-heading">ARG Puzzle Game · Concept Video</h2>
+   <p class="about-description">Inspired by the theme of homecoming in <em>The Odyssey</em>, ΝΟΣΤΟΣ is an ARG puzzle game that combines fictional webpages with first-person 3D spaces.</p>
+   <p class="about-description">The narrative unfolds through film reviews, personal profiles, diaries, notes, and phone messages. Players switch between webpages and 3D desktops, examine objects, enter a passcode by connecting wires, and escape against the clock. A grainy black-and-white visual style, Chinese and English language options, interactive sound effects, and an animated ending bring together the exploration and escape experience.</p>
+   <p class="about-keywords">Tools: Unity · Blender · HTML/CSS/JavaScript</p></div>`;
+   card.focus({preventScroll:true});return;
+  }
   const bppv=n==='bppv';
   const card=mount('project-about'+(bppv?' about-bppv':''));mode='about';
   card.setAttribute('aria-label',bppv?'About BPPV: A Day of Imbalance':'About Beneath the Sink');card.tabIndex=0;
@@ -51,28 +59,29 @@ export function createWindowStory(screen,{close}){
  }
  function show(n){
   project=n;index=0;const gallery=mount('story-gallery');mode='pages';
+  const pageList=pages(n),last=pageList.length-1;
   const stage=document.createElement('button');stage.type='button';stage.className='story-page';
   const img=document.createElement('img');img.draggable=false;img.decoding='async';stage.append(img);
   const status=document.createElement('p');status.className='story-status';status.setAttribute('role','status');
   const nav=document.createElement('nav');nav.className='story-nav';nav.setAttribute('aria-label','Portfolio pages');
   const previous=button('Previous',()=>paint(index-1));
   const count=document.createElement('span');count.setAttribute('aria-live','polite');
-  const next=button('Next',()=>index<4?paint(index+1):close());
+  const next=button('Next',()=>index<last?paint(index+1):close());
   nav.append(previous,count,next);gallery.append(stage,status,nav);
-  stage.addEventListener('click',()=>{if(index<4)paint(index+1);});
+  stage.addEventListener('click',()=>{if(index<last)paint(index+1);});
   gallery.addEventListener('keydown',e=>{
-   if(e.key==='ArrowRight'&&index<4){e.preventDefault();paint(index+1);}
+   if(e.key==='ArrowRight'&&index<last){e.preventDefault();paint(index+1);}
    if(e.key==='ArrowLeft'&&index>0){e.preventDefault();paint(index-1);}
   });
   function paint(i){
-   if(i<0||i>4)return;index=i;const ticket=++turn;
-   previous.disabled=i===0;next.textContent=i===4?'Close':'Next';count.textContent=`${i+1} / 5`;
-   stage.setAttribute('aria-label',i===4?'Last portfolio page':'Next portfolio page');
+   if(i<0||i>last)return;index=i;const ticket=++turn;
+   previous.disabled=i===0;next.textContent=i===last?'Close':'Next';count.textContent=`${i+1} / ${pageList.length}`;
+   stage.setAttribute('aria-label',i===last?'Last portfolio page':'Next portfolio page');
    status.textContent='Loading page…';status.hidden=false;img.hidden=true;
    img.onload=()=>{if(ticket!==turn)return;img.hidden=false;status.hidden=true;};
    img.onerror=()=>{if(ticket!==turn)return;status.textContent='This page could not load. ';status.append(button('Retry',()=>paint(i)));};
-   img.alt=`${n==='bppv'?'BPPV: A Day of Imbalance':'Beneath the Sink'} — portfolio page ${i+1}`;img.src=pages(n)[i];
-   if(i<4){const preload=new Image();preload.src=pages(n)[i+1];}
+   img.alt=`${n==='nostos'?'ΝΟΣΤΟΣ':n==='bppv'?'BPPV: A Day of Imbalance':'Beneath the Sink'} — portfolio page ${i+1}`;img.src=pageList[i];
+   if(i<last){const preload=new Image();preload.src=pageList[i+1];}
   }
   paint(0);stage.focus({preventScroll:true});
  }

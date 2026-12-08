@@ -3,7 +3,7 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { DRACOLoader } from './vendor/DRACOLoader.js';
 import './dreamcore.js?v=blue-haze-5';
 import { setMusicProjectOpen } from './music.js?v=bgm-7';
-import { createWindowStory } from './window-story.js?v=6';
+import { createWindowStory } from './window-story.js?v=7';
 import { collectionFilms } from './film-collection.js?v=2';
 
 const $ = selector => document.querySelector(selector);
@@ -36,6 +36,7 @@ const sinkOffset={value:0};
 const windowProjects={
  1:{id:'beneath',title:'Beneath the Sink',video:'assets/video/beneath-concept.mp4',poster:'assets/video/beneath-concept-poster.jpg'},
  2:{id:'bppv',title:'BPPV: A Day of Imbalance',video:'assets/video/bppv-a-day-of-imbalance.mp4',poster:'assets/video/bppv-poster.jpg'},
+ 3:{id:'nostos',title:'ΝΟΣΤΟΣ',video:'assets/video/nostos-concept.mp4',poster:'assets/video/nostos-poster.jpg'},
  4:{id:'collection',title:'Animation Collection'}
 };
 const sinkGeometry={outer:{left:-1.541,right:1.541,bottom:8.198,top:9.760},inner:{left:-1.368889,right:1.368889,bottom:8.209,top:9.749}};
@@ -239,7 +240,7 @@ function setupSinkReveal(facadeMap){
  quad('Left reveal',[[o.left,o.bottom,front],[o.left,o.top,front],[i.left,i.top,back],[i.left,i.bottom,back]],'#aaa79d');
  quad('Right reveal',[[o.right,o.top,front],[o.right,o.bottom,front],[i.right,i.bottom,back],[i.right,i.top,back]],'#77746b');
  quad('Bottom reveal',[[o.right,o.bottom,front],[o.left,o.bottom,front],[i.left,i.bottom,back],[i.right,i.bottom,back]],'#e7dfca');
- for(const n of [1,2,4]){
+ for(const n of [1,2,3,4]){
   const curtain=moving.find(o=>o.name===`WEB_Curtain_F0${n}_Curtain_2`);
   if(curtain){const side=new THREE.Mesh(curtain.geometry,curtain.material);side.position.copy(curtain.position);side.position.x+=2.085;side.visible=false;world.add(side);sinkCurtains.set(n,side);}
  }
@@ -411,7 +412,7 @@ function updateSectionNavigation(){
   const section=button.dataset.section;
   button.hidden=(!beneath&&section==='game')||(collection&&section==='portfolio');
   button.setAttribute('aria-pressed',String(section===sinkMode));
-  if(section==='concept')button.textContent=beneath?'Concept video':'Film';
+  if(section==='concept')button.textContent=beneath||sinkProject===3?'Concept video':'Film';
  });
 }
 function showWindowSection(){
