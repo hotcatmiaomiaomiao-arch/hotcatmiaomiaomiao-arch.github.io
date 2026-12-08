@@ -29,5 +29,31 @@ export const collectionFilms=[
    'I designed and modeled the menu items, incorporating paper folding into their presentation. Using Blender Armature rigging and keyframe animation, flat menu elements unfold and fold into three-dimensional desserts. UV unwrapping and hand-painted textures, combined with bold outlines, highlights, and stylized 3D-to-2D rendering, shape the animation’s visual style.'
   ],
   tools:'Blender · Suno (music)'
+ },
+ {
+  id:'qingbo',title:'Youth Chronicles of Qingbo Coast',category:'AIGC Animation',
+  video:'assets/video/collection/qingbo-coast.mp4',poster:'assets/video/collection/qingbo-coast.jpg',
+  subtitle:'Best Work, Best Art, and Best Technology Application Awards',
+  paragraphs:[
+   'Awarded at the inaugural Manchuang Cup, organized by Tencent Marketing and Xi’an Jiaotong-Liverpool University.',
+   'Script: ChatGPT and DeepSeek. Character illustrations, storyboards, and video: Tencent Miaochuang. Background images: Liblib AI. Character dialogue: VOICEVOX. Background music: Suno AI and Haimian Music. Sound effects and editing: Jianying.'
+  ],
+  tools:'ChatGPT · DeepSeek · Tencent Miaochuang · Liblib AI · VOICEVOX · Suno AI · Haimian Music · Jianying'
+ },
+ {
+  id:'wanderer',title:'Wanderer',category:'AIGC Animation',
+  video:'assets/video/collection/wanderer.mp4',poster:'assets/video/collection/wanderer.jpg',
+  subtitle:'A music video combining 3D animation and 2D motion graphics, assisted by Claude Opus 5.5.',
+  paragraphs:[
+   'Built around musical rhythm and visual storytelling, Wanderer combines three-dimensional scenes with two-dimensional motion graphics.',
+   'I used Claude Opus 5.5 to develop scripts, automation code, and motion-graphics logic, and Blender to model scenes and visual elements, set up cameras, and render footage. I also coordinated lyric typography and motion-graphics design, connected animated graphic sequences with 3D shots, and completed the audiovisual edit and final output.'
+  ],
+  tools:'Claude Opus 5.5 · Blender'
+ },
+ {
+  id:'ae',title:'AE Motion Graphics',category:'AE Motion Graphics',
+  video:'assets/video/collection/ae-motion.mp4',poster:'assets/video/collection/ae-motion.jpg',
+  subtitle:'Broadcast motion graphics created in Adobe After Effects.',
+  paragraphs:[],tools:'Adobe After Effects'
  }
 ];

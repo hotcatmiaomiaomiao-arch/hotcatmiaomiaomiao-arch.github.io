@@ -4,7 +4,7 @@ import { DRACOLoader } from './vendor/DRACOLoader.js';
 import './dreamcore.js?v=blue-haze-5';
 import { setMusicProjectOpen } from './music.js?v=bgm-7';
 import { createWindowStory } from './window-story.js?v=6';
-import { collectionFilms } from './film-collection.js?v=1';
+import { collectionFilms } from './film-collection.js?v=2';
 
 const $ = selector => document.querySelector(selector);
 const clamp = (v, a=0, b=1) => Math.max(a,Math.min(b,v));
@@ -431,7 +431,7 @@ document.querySelectorAll('[data-section]').forEach(button=>button.addEventListe
 }));
 collectionFilms.forEach((film,index)=>{
  const button=document.createElement('button');button.type='button';button.dataset.film=index;
- button.textContent=film.title;button.setAttribute('aria-label',film.category+': '+film.title);
+ button.textContent=film.title;button.title=film.category+': '+film.title;button.setAttribute('aria-label',film.category+': '+film.title);
  button.addEventListener('click',()=>{
   if(sinkProject!==4)return;
   if(selectedFilm===index&&sinkMode==='concept')return;

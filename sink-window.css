@@ -71,6 +71,10 @@ body.sink-open #scene { pointer-events:none; }
 @font-face{font-family:'Space Grotesk';src:url('assets/fonts/space-grotesk.ttf') format('truetype');font-weight:300 700;font-display:swap}
 .about-bppv .about-section-heading{font-family:'Space Grotesk',sans-serif}
 #film-picker{display:flex;align-items:center;gap:2px}#film-picker[hidden]{display:none}
+.sink-caption.is-collection .sink-title{display:none}
+.sink-caption.is-collection nav{width:100%}
+#film-picker{min-width:0;flex:1;overflow-x:auto;scrollbar-width:thin}
+#film-picker button{max-width:155px;overflow:hidden;text-overflow:ellipsis}
 .collection-about{overflow:auto;background:radial-gradient(ellipse at 100% 0%,#93b9e8a6,transparent 60%),linear-gradient(135deg,#315a8c,#244677 60%,#426d9e);color:#eef6ff;font-family:Arial,sans-serif;box-shadow:inset 0 0 3cqw #bbdcff38}
 .collection-about::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(125deg,transparent 66%,#d5edff24 69%,#d5edff08 76%,transparent 80%),radial-gradient(ellipse at 95% 90%,#c4e7ff38,transparent 50%);filter:blur(12px)}
 .collection-copy{position:relative;padding:3.2cqw 4.8cqw;box-sizing:border-box;min-height:100%}
